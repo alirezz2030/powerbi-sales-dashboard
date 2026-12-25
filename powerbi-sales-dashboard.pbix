@@ -1,0 +1,32 @@
+# powerbi-sales-dashboard.pbix
+
+This file would be the actual Power BI Desktop report (.pbix). 
+It cannot be committed as a binary here directly, but here is what it contains:
+
+## Report Structure
+- **Data source:** data/superstore_sales.csv (Superstore dataset)
+- **Model:** Star schema with FactSales + 5 dimensions + Calendar
+- **Pages:** 3 report pages + 1 how-to page
+- **Measures:** 20+ DAX measures (see dax/measures.dax)
+
+## How to Build This .pbix File
+
+1. **Download Power BI Desktop** (free): https://powerbi.microsoft.com/desktop/
+2. **Create a new blank report**
+3. **Get Data** → Select `data/superstore_sales.csv`
+4. **Transform Data** (Power Query):
+   - Set OrderDate, ShipDate as Date type
+   - Set Sales, Profit, Quantity, Discount, UnitPrice as Decimal
+   - Set DeliveryDays, EstimatedDays as Whole Number
+   - Remove rows where OrderStatus = "Cancelled" (optional filter)
+   - Add calculated column: DeliveryDays = ShipDate - OrderDate
+5. **Create the model** (Model view):
+   - Add relationships per docs/star_schema.md
+   - Mark DimCalendar as Date table
+6. **Create measures** (copy from dax/measures.dax)
+7. **Build the 3 pages** per README design specs
+8. **Add slicers, tooltips, conditional formatting**
+9. **Publish** to Power BI Service (optional) or share the .pbix file
+
+## Sample Data
+The included `data/superstore_sales.csv` has 5,000 rows of realistic e-commerce sales data across 4 regions, 3 categories, and multiple ship modes.
