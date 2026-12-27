@@ -1,0 +1,51 @@
+table DimShipMode
+	lineageTag: c0a7faa6-c5b1-4b7f-b01d-834f481378c0
+
+	/// Shipping mode key SM01-SM04.
+	column ShipModeID
+		dataType: string
+		isHidden
+		isKey
+		lineageTag: 69c1dbdf-31c2-4bb4-9f38-ec70fa800948
+		summarizeBy: none
+		sourceColumn: ShipModeID
+
+	/// Standard Class, Second Class, Same Day or First Class.
+	column ShipModeName
+		dataType: string
+		lineageTag: 3d2d1f6a-54ac-4cb7-bc5e-4baa3f2ae594
+		summarizeBy: none
+		sourceColumn: ShipModeName
+
+	partition DimShipMode = m
+		mode: import
+		source =
+				let
+				    Source =
+				        let
+				            Source = Csv.Document(
+				                File.Contents(DataFolder & "\superstore_sales.csv"),
+				                [Delimiter = ",", Columns = 21, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				            ),
+				            #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				            #"Changed Type" = Table.TransformColumnTypes(
+				                #"Promoted Headers",
+				                {
+				                    {"OrderID", type text}, {"CustomerID", type text}, {"Region", type text},
+				                    {"State", type text}, {"City", type text}, {"Category", type text},
+				                    {"SubCategory", type text}, {"ProductID", type text}, {"ProductName", type text},
+				                    {"ShipMode", type text}, {"ShipModeID", type text}, {"OrderDate", type date},
+				                    {"ShipDate", type date}, {"DeliveryDays", Int64.Type}, {"EstimatedDays", Int64.Type},
+				                    {"Quantity", Int64.Type}, {"UnitPrice", Currency.Type}, {"Discount", type number},
+				                    {"Sales", Currency.Type}, {"Profit", Currency.Type}, {"OrderStatus", type text}
+				                }
+				            )
+				        in
+				            #"Changed Type",
+				    #"Kept Columns" = Table.SelectColumns(Source, {"ShipModeID", "ShipMode"}),
+				    #"Renamed ShipMode" = Table.RenameColumns(#"Kept Columns", {{"ShipMode", "ShipModeName"}}),
+				    #"Removed Duplicates" = Table.Distinct(#"Renamed ShipMode"),
+				    #"Sorted Rows" = Table.Sort(#"Removed Duplicates", {{"ShipModeID", Order.Ascending}})
+				in
+				    #"Sorted Rows"
+

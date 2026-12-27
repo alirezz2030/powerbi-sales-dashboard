@@ -1,0 +1,114 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.2.0/schema.json",
+  "name": "f0518db4a78b5445b293",
+  "position": {
+    "x": 594,
+    "y": 584,
+    "z": 27,
+    "height": 104,
+    "width": 662
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Base rule: ",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "fontWeight": "bold",
+                      "color": "#1F2A44"
+                    }
+                  },
+                  {
+                    "value": "performance measures use Completed orders only.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#1F2A44"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Completed 4,256 (85.1%)  ·  Cancelled 497 (9.9%)  ·  Returned 247 (4.9%).",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#3F4A5A"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Cancelled and Returned orders stay in the model for status diagnostics, but their sales and profit are excluded from revenue, profit, margin, AOV, product, region and delivery KPIs.",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#3F4A5A"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

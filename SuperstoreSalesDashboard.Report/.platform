@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Superstore Sales Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "4b4b1754-b1ef-5e66-89ed-5dde95d412ec"
+  }
+}

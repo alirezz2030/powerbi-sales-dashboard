@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.2.0/schema.json",
+  "name": "7e59c6f9db7b5eccbd55",
+  "position": {
+    "x": 24,
+    "y": 39,
+    "z": 2,
+    "height": 32,
+    "width": 1232
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Full period  ·  Completed orders only  ·  Product key = ProductName (539 products; 538 with Completed orders)  ·  Jan 2023 – Dec 2024",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#C7D2E5"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

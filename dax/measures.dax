@@ -1,202 +1,212 @@
-// ============================================================
-// Power BI Sales Dashboard — DAX Measures
-// Dataset: Superstore Sales
-// ============================================================
+// ============================================================================
+// Superstore Sales Dashboard - DAX measure reference
+//
+// This file mirrors the measures stored in the semantic model
+// (SuperstoreSalesDashboard.SemanticModel). It is documentation, not a
+// script that Power BI imports directly - edit measures in Tabular Model
+// Definition Language (TMDL) / Power BI Desktop.
+//
+// Conventions:
+//   * Performance measures count Completed orders only; Cancelled and Returned
+//     orders stay in FactSales for status diagnostics.
+//   * FactSales has one row per order (5,000 rows, 5,000 OrderIDs).
+//   * All time intelligence uses the DimCalendar date table.
+// ============================================================================
 
-// ------------------------------------------------------------
-// 1. REVENUE & PROFIT MEASURES
-// ------------------------------------------------------------
 
+// ----------------------------------------------------------------------------
+// Core performance (Completed orders only)
+// ----------------------------------------------------------------------------
+
+/// Sales on Completed orders only. Cancelled and Returned orders are excluded.
+// Format string: $ #,##0
 Total Revenue =
-SUM(FactSales[Sales])
+    CALCULATE (
+        SUM ( FactSales[Sales] ),
+        FactSales[OrderStatus] = "Completed"
+    )
 
+/// Profit on Completed orders only.
+// Format string: $ #,##0
 Total Profit =
-SUM(FactSales[Profit])
-
-Total Quantity =
-SUM(FactSales[Quantity])
-
-Total Discount Given =
-SUM(FactSales[Discount])
-
-// ------------------------------------------------------------
-// 2. DERIVED RATIOS
-// ------------------------------------------------------------
-
-Profit Margin % =
-DIVIDE(
-    [Total Profit],
-    [Total Revenue],
-    0,
-    "Invalid"
-)
-
-Average Order Value (AOV) =
-DIVIDE(
-    [Total Revenue],
-    DISTINCTCOUNT(FactSales[OrderID]),
-    0
-)
-
-Average Discount % =
-DIVIDE(
-    [Total Discount Given],
-    [Total Revenue],
-    0
-)
-
-// ------------------------------------------------------------
-// 3. TIME INTELLIGENCE (Requires DimCalendar marked as Date table)
-// ------------------------------------------------------------
-
-Revenue MTD =
-TOTALMTD(
-    [Total Revenue],
-    'DimCalendar'[Date]
-)
-
-Revenue Last Month =
-CALCULATE(
-    [Total Revenue],
-    DATEADD('DimCalendar'[Date], -1, MONTH)
-)
-
-MoM Growth % =
-VAR CurrentRevenue = [Total Revenue]
-VAR PriorRevenue = [Revenue Last Month]
-RETURN
-    DIVIDE(CurrentRevenue - PriorRevenue, PriorRevenue, 0)
-
-Revenue YoY (SPLY) =
-CALCULATE(
-    [Total Revenue],
-    SAMEPERIODLASTYEAR('DimCalendar'[Date])
-)
-
-Revenue YoY Growth % =
-DIVIDE(
-    [Total Revenue] - [Revenue YoY (SPLY)],
-    [Revenue YoY (SPLY)],
-    0
-)
-
-Revenue YTD =
-TOTALYTD(
-    [Total Revenue],
-    'DimCalendar'[Date]
-)
-
-// ------------------------------------------------------------
-// 4. TOP N / RANKING MEASURES
-// ------------------------------------------------------------
-
-Top 10 Products by Revenue =
-VAR TopProducts =
-    TOPN(
-        10,
-        VALUES(DimProduct[ProductName]),
-        [Total Revenue],
-        DESC
-    )
-RETURN
-    IF(
-        HASONEVALUE(DimProduct[ProductName])
-            && VALUES(DimProduct[ProductName]) IN TopProducts,
-        [Total Revenue],
-        BLANK()
+    CALCULATE (
+        SUM ( FactSales[Profit] ),
+        FactSales[OrderStatus] = "Completed"
     )
 
-Bottom 10 Products by Profit =
-VAR BottomProducts =
-    TOPN(
-        10,
-        VALUES(DimProduct[ProductName]),
-        [Total Profit],
-        ASC
-    )
-RETURN
-    IF(
-        HASONEVALUE(DimProduct[ProductName])
-            && VALUES(DimProduct[ProductName]) IN BottomProducts,
-        [Total Profit],
-        BLANK()
+/// Total Profit / Total Revenue (Completed orders). Blank when revenue is zero.
+// Format string: 0.00%
+Profit Margin % = DIVIDE ( [Total Profit], [Total Revenue] )
+
+/// Distinct orders with OrderStatus = Completed.
+// Format string: #,##0
+Completed Orders =
+    CALCULATE (
+        DISTINCTCOUNT ( FactSales[OrderID] ),
+        FactSales[OrderStatus] = "Completed"
     )
 
-Top 5 Regions by Revenue =
-VAR TopRegions =
-    TOPN(
-        5,
-        VALUES(DimRegion[RegionName]),
-        [Total Revenue],
-        DESC
-    )
-RETURN
-    IF(
-        HASONEVALUE(DimRegion[RegionName])
-            && VALUES(DimRegion[RegionName]) IN TopRegions,
-        [Total Revenue],
-        BLANK()
-    )
+/// Total Revenue / Completed Orders.
+// Format string: $ #,##0.00
+Average Order Value (AOV) = DIVIDE ( [Total Revenue], [Completed Orders] )
 
+/// Customers with at least one Completed order in the current filter context.
+// Format string: #,##0
 Customer Count =
-DISTINCTCOUNT(FactSales[CustomerID])
-
-Repeat Customer Rate =
-VAR TotalCustomers = [Customer Count]
-VAR RepeatCustomers =
-    CALCULATE(
-        [Customer Count],
-        FILTER(
-            DimCustomer,
-            CALCULATE(COUNTROWS(FactSales), ALL(DimCalendar[Date])) > 1
-        )
+    CALCULATE (
+        DISTINCTCOUNT ( FactSales[CustomerID] ),
+        FactSales[OrderStatus] = "Completed"
     )
-RETURN
-    DIVIDE(RepeatCustomers, TotalCustomers, 0)
 
-// ------------------------------------------------------------
-// 5. OPERATIONS / DELIVERY MEASURES
-// ------------------------------------------------------------
+/// Units sold on Completed orders.
+// Format string: #,##0
+Total Quantity =
+    CALCULATE (
+        SUM ( FactSales[Quantity] ),
+        FactSales[OrderStatus] = "Completed"
+    )
 
+/// Quantity x UnitPrice for Completed orders, before discount.
+// Format string: $ #,##0
+Gross Sales Before Discount =
+    CALCULATE (
+        SUMX ( FactSales, FactSales[Quantity] * FactSales[UnitPrice] ),
+        FactSales[OrderStatus] = "Completed"
+    )
+
+/// Discount value in dollars: Gross Sales Before Discount - Total Revenue.
+// Format string: $ #,##0
+Total Discount Value = [Gross Sales Before Discount] - [Total Revenue]
+
+/// Sales-weighted average discount rate (discount value / gross sales), Completed orders only.
+// Format string: 0.00%
+Average Discount % = DIVIDE ( [Total Discount Value], [Gross Sales Before Discount] )
+
+/// Customers with two or more Completed orders in the current filter context.
+// Format string: #,##0
+Repeat Customers =
+    VAR CompletedCustomers =
+        CALCULATETABLE (
+            VALUES ( FactSales[CustomerID] ),
+            FactSales[OrderStatus] = "Completed"
+        )
+    RETURN
+        COUNTROWS (
+            FILTER (
+                CompletedCustomers,
+                CALCULATE (
+                    DISTINCTCOUNT ( FactSales[OrderID] ),
+                    FactSales[OrderStatus] = "Completed"
+                ) > 1
+            )
+        )
+
+/// Repeat Customers / Customer Count within the current filter context.
+// Format string: 0.0%
+Repeat Customer Rate = DIVIDE ( [Repeat Customers], [Customer Count] )
+
+
+// ----------------------------------------------------------------------------
+// Time intelligence
+// ----------------------------------------------------------------------------
+
+/// Month-to-date revenue for the latest month in the current filter context.
+// Format string: $ #,##0
+Revenue MTD = TOTALMTD ( [Total Revenue], DimCalendar[Date] )
+
+/// Revenue for the current date selection shifted one month back.
+// Format string: $ #,##0
+Revenue Last Month =
+    CALCULATE (
+        [Total Revenue],
+        DATEADD ( DimCalendar[Date], -1, MONTH )
+    )
+
+/// Month-over-month revenue growth. Blank when prior-month revenue is missing or zero.
+// Format string: 0.00%
+MoM Growth % =
+    VAR CurrentRevenue = [Total Revenue]
+    VAR PriorRevenue = [Revenue Last Month]
+    RETURN
+        DIVIDE ( CurrentRevenue - PriorRevenue, PriorRevenue )
+
+/// Same-period-last-year revenue.
+// Format string: $ #,##0
+Revenue YoY (SPLY) =
+    CALCULATE (
+        [Total Revenue],
+        SAMEPERIODLASTYEAR ( DimCalendar[Date] )
+    )
+
+/// Year-over-year revenue growth. Blank when prior-year revenue is missing or zero.
+// Format string: 0.00%
+Revenue YoY Growth % = DIVIDE ( [Total Revenue] - [Revenue YoY (SPLY)], [Revenue YoY (SPLY)] )
+
+/// Year-to-date revenue for the latest year in the current filter context.
+// Format string: $ #,##0
+Revenue YTD = TOTALYTD ( [Total Revenue], DimCalendar[Date] )
+
+
+// ----------------------------------------------------------------------------
+// Delivery (Completed orders only)
+// ----------------------------------------------------------------------------
+
+/// Average DeliveryDays (ShipDate - OrderDate) for Completed orders.
+// Format string: 0.00
 Average Delivery Days =
-AVERAGE(FactSales[DeliveryDays])
-
-Delayed Orders Count =
-COUNTROWS(
-    FILTER(
-        FactSales,
-        FactSales[DeliveryDays] > FactSales[EstimatedDays]
+    CALCULATE (
+        AVERAGE ( FactSales[DeliveryDays] ),
+        FactSales[OrderStatus] = "Completed"
     )
-)
 
-On-Time Delivery % =
-DIVIDE(
-    COUNTROWS(
-        FILTER(
+/// Average promised delivery days (EstimatedDays) for Completed orders.
+// Format string: 0.00
+Average Estimated Days =
+    CALCULATE (
+        AVERAGE ( FactSales[EstimatedDays] ),
+        FactSales[OrderStatus] = "Completed"
+    )
+
+/// Completed orders delivered after the promised EstimatedDays (DeliveryDays > EstimatedDays).
+// Format string: #,##0
+Delayed Orders Count =
+    COUNTROWS (
+        FILTER (
             FactSales,
-            FactSales[DeliveryDays] <= FactSales[EstimatedDays]
+            FactSales[OrderStatus] = "Completed"
+                && FactSales[DeliveryDays] > FactSales[EstimatedDays]
         )
-    ),
-    COUNTROWS(FactSales),
-    0
-)
+    )
 
-// ------------------------------------------------------------
-// 6. CUSTOMER SEGMENT MEASURES
-// ------------------------------------------------------------
+/// Completed orders with DeliveryDays <= EstimatedDays / Completed Orders.
+// Format string: 0.00%
+On-Time Delivery % = DIVIDE ( [Completed Orders] - [Delayed Orders Count], [Completed Orders] )
 
-Revenue by Segment =
-CALCULATE(
-    [Total Revenue],
-    VALUES(DimCustomer[Segment])
-)
 
-Profit by Segment =
-CALCULATE(
-    [Total Profit],
-    VALUES(DimCustomer[Segment])
-)
+// ----------------------------------------------------------------------------
+// Order status diagnostics (all 5,000 orders)
+// ----------------------------------------------------------------------------
 
-// ============================================================
-// End of DAX Measures
-// ============================================================
+/// All distinct orders regardless of status. Diagnostics only - not used as a performance denominator.
+// Format string: #,##0
+All Orders = DISTINCTCOUNT ( FactSales[OrderID] )
+
+/// Distinct orders with OrderStatus = Cancelled.
+// Format string: #,##0
+Cancelled Orders =
+    CALCULATE (
+        DISTINCTCOUNT ( FactSales[OrderID] ),
+        FactSales[OrderStatus] = "Cancelled"
+    )
+
+/// Distinct orders with OrderStatus = Returned.
+// Format string: #,##0
+Returned Orders =
+    CALCULATE (
+        DISTINCTCOUNT ( FactSales[OrderID] ),
+        FactSales[OrderStatus] = "Returned"
+    )
+
+/// Completed Orders / All Orders across all statuses.
+// Format string: 0.0%
+Completion Rate % = DIVIDE ( [Completed Orders], [All Orders] )

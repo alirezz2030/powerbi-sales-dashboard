@@ -1,0 +1,165 @@
+table DimCalendar
+	lineageTag: 3ca026ad-f9a2-4e50-b157-3cddd2b742aa
+	dataCategory: Time
+
+	/// Calendar date, 2023-01-01 to 2024-12-31.
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 05c61ec2-7ba3-4d87-865e-0114389df3c3
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: c069dfa1-d4f9-461a-bc9f-5f2debd8389f
+		summarizeBy: none
+		sourceColumn: Year
+
+	/// Quarter label, e.g. Q1.
+	column Quarter
+		dataType: string
+		lineageTag: a12108a0-ec61-4d7f-bbce-5f9933605b7c
+		summarizeBy: none
+		sourceColumn: Quarter
+		sortByColumn: QuarterNumber
+
+	column QuarterNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1dee94d0-27af-4f1d-9b41-978e609a1ab2
+		summarizeBy: none
+		sourceColumn: QuarterNumber
+
+	/// Month name, e.g. January.
+	column MonthName
+		dataType: string
+		lineageTag: af985f9e-c0c0-4177-bc46-90160ec4b5cc
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: MonthNumber
+
+	/// Short month name, e.g. Jan.
+	column MonthShort
+		dataType: string
+		lineageTag: 5f4a0bd7-a191-4b15-9305-aacbb2cbdf00
+		summarizeBy: none
+		sourceColumn: MonthShort
+		sortByColumn: MonthNumber
+
+	column MonthNumber
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bfb25968-e177-4927-8b58-cac341baf9c6
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+	/// Year-month label in YYYY-MM format, sorted chronologically.
+	column YearMonth
+		dataType: string
+		lineageTag: 50a430c8-9140-418a-ab15-dd813ad70afd
+		summarizeBy: none
+		sourceColumn: YearMonth
+		sortByColumn: MonthKey
+
+	column MonthKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 76039b66-8f46-4bbb-adf9-95de0123d3df
+		summarizeBy: none
+		sourceColumn: MonthKey
+
+	/// Year-quarter label, e.g. 2023-Q1.
+	column YearQuarter
+		dataType: string
+		lineageTag: a86348e1-c22d-4fbe-a24e-96c3de1cb9c2
+		summarizeBy: none
+		sourceColumn: YearQuarter
+		sortByColumn: YearQuarterKey
+
+	column YearQuarterKey
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: de841982-7356-417d-8e15-4062fcbd41f7
+		summarizeBy: none
+		sourceColumn: YearQuarterKey
+
+	/// ISO week number (weeks start on Monday).
+	column WeekNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: d83bd716-ccb8-4955-a8ec-4e9982038dd7
+		summarizeBy: none
+		sourceColumn: WeekNumber
+
+	/// 1 = Monday ... 7 = Sunday.
+	column DayOfWeek
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 00d910d9-2f01-401d-a187-983b02c297b3
+		summarizeBy: none
+		sourceColumn: DayOfWeek
+
+	/// True for Saturday and Sunday.
+	column IsWeekend
+		dataType: boolean
+		isHidden
+		lineageTag: eb62112c-c827-4a7a-9a8e-ba0df85986c8
+		summarizeBy: none
+		sourceColumn: IsWeekend
+
+	partition DimCalendar = m
+		mode: import
+		source =
+				let
+				    StartDate = #date(2023, 1, 1),
+				    EndDate = #date(2024, 12, 31),
+				    DayCount = Duration.Days(EndDate - StartDate) + 1,
+				    DateList = List.Dates(StartDate, DayCount, #duration(1, 0, 0, 0)),
+				    #"Converted to Table" = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}, null, ExtraValues.Error),
+				    #"Changed Date Type" = Table.TransformColumnTypes(#"Converted to Table", {{"Date", type date}}),
+				    #"Added Year" = Table.AddColumn(#"Changed Date Type", "Year", each Date.Year([Date]), Int64.Type),
+				    #"Added QuarterNumber" = Table.AddColumn(#"Added Year", "QuarterNumber", each Date.QuarterOfYear([Date]), Int64.Type),
+				    #"Added Quarter" = Table.AddColumn(#"Added QuarterNumber", "Quarter", each "Q" & Text.From([QuarterNumber]), type text),
+				    #"Added MonthNumber" = Table.AddColumn(#"Added Quarter", "MonthNumber", each Date.Month([Date]), Int64.Type),
+				    #"Added MonthName" = Table.AddColumn(#"Added MonthNumber", "MonthName", each Date.ToText([Date], "MMMM", "en-US"), type text),
+				    #"Added MonthShort" = Table.AddColumn(#"Added MonthName", "MonthShort", each Date.ToText([Date], "MMM", "en-US"), type text),
+				    #"Added YearMonth" = Table.AddColumn(
+				        #"Added MonthShort",
+				        "YearMonth",
+				        each Text.From([Year]) & "-" & Text.PadStart(Text.From([MonthNumber]), 2, "0"),
+				        type text
+				    ),
+				    #"Added MonthKey" = Table.AddColumn(#"Added YearMonth", "MonthKey", each [Year] * 100 + [MonthNumber], Int64.Type),
+				    #"Added YearQuarter" = Table.AddColumn(
+				        #"Added MonthKey",
+				        "YearQuarter",
+				        each Text.From([Year]) & "-Q" & Text.From([QuarterNumber]),
+				        type text
+				    ),
+				    #"Added YearQuarterKey" = Table.AddColumn(
+				        #"Added YearQuarter",
+				        "YearQuarterKey",
+				        each [Year] * 10 + [QuarterNumber],
+				        Int64.Type
+				    ),
+				    #"Added WeekNumber" = Table.AddColumn(#"Added YearQuarterKey", "WeekNumber", each Date.WeekOfYear([Date], Day.Monday), Int64.Type),
+				    #"Added DayOfWeek" = Table.AddColumn(#"Added WeekNumber", "DayOfWeek", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    #"Added IsWeekend" = Table.AddColumn(#"Added DayOfWeek", "IsWeekend", each [DayOfWeek] >= 6, type logical),
+				    #"Reordered Columns" = Table.ReorderColumns(
+				        #"Added IsWeekend",
+				        {"Date", "Year", "Quarter", "QuarterNumber", "MonthName", "MonthShort", "MonthNumber",
+				         "YearMonth", "MonthKey", "YearQuarter", "YearQuarterKey", "WeekNumber", "DayOfWeek", "IsWeekend"}
+				    )
+				in
+				    #"Reordered Columns"
+

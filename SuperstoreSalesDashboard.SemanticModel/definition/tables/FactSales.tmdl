@@ -1,0 +1,396 @@
+table FactSales
+	lineageTag: 439e7fed-7a04-4a5a-84f3-1b189fd90819
+
+	/// Sales on Completed orders only. Cancelled and Returned orders are excluded.
+	measure 'Total Revenue' =
+			CALCULATE (
+			    SUM ( FactSales[Sales] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: $ #,##0
+		lineageTag: 00a96159-aff3-4375-945d-f9858d274255
+
+	/// Profit on Completed orders only.
+	measure 'Total Profit' =
+			CALCULATE (
+			    SUM ( FactSales[Profit] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: $ #,##0
+		lineageTag: 857c2e9c-816e-42db-b2c1-82f35100f263
+
+	/// Total Profit / Total Revenue (Completed orders). Blank when revenue is zero.
+	measure 'Profit Margin %' = DIVIDE ( [Total Profit], [Total Revenue] )
+		formatString: 0.00%
+		lineageTag: 1b3febf5-22ab-4ccc-a2e7-5bde7d201689
+
+	/// Distinct orders with OrderStatus = Completed.
+	measure 'Completed Orders' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactSales[OrderID] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: #,##0
+		lineageTag: d74cd04a-0be3-4e30-bd1d-ae5a2df39649
+
+	/// Total Revenue / Completed Orders.
+	measure 'Average Order Value (AOV)' = DIVIDE ( [Total Revenue], [Completed Orders] )
+		formatString: $ #,##0.00
+		lineageTag: 857aeecd-c61f-4455-a22a-a6e6c3cb28cc
+
+	/// Customers with at least one Completed order in the current filter context.
+	measure 'Customer Count' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactSales[CustomerID] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: #,##0
+		lineageTag: 7bc6211b-afc6-401e-9629-7b4a4a31a31e
+
+	/// Units sold on Completed orders.
+	measure 'Total Quantity' =
+			CALCULATE (
+			    SUM ( FactSales[Quantity] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: #,##0
+		lineageTag: 694d4a00-9954-4bce-8f28-f227885f99d1
+
+	/// Quantity x UnitPrice for Completed orders, before discount.
+	measure 'Gross Sales Before Discount' =
+			CALCULATE (
+			    SUMX ( FactSales, FactSales[Quantity] * FactSales[UnitPrice] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: $ #,##0
+		lineageTag: 5de1cf9d-4279-4f79-984d-93bd59fde072
+
+	/// Discount value in dollars: Gross Sales Before Discount - Total Revenue.
+	measure 'Total Discount Value' = [Gross Sales Before Discount] - [Total Revenue]
+		formatString: $ #,##0
+		lineageTag: 69bf89a8-2619-449a-8a01-5928d5056fbf
+
+	/// Sales-weighted average discount rate (discount value / gross sales), Completed orders only.
+	measure 'Average Discount %' = DIVIDE ( [Total Discount Value], [Gross Sales Before Discount] )
+		formatString: 0.00%
+		lineageTag: 573a776d-ba15-4478-9bd8-66f6f6793c18
+
+	/// Customers with two or more Completed orders in the current filter context.
+	measure 'Repeat Customers' =
+			VAR CompletedCustomers =
+			    CALCULATETABLE (
+			        VALUES ( FactSales[CustomerID] ),
+			        FactSales[OrderStatus] = "Completed"
+			    )
+			RETURN
+			    COUNTROWS (
+			        FILTER (
+			            CompletedCustomers,
+			            CALCULATE (
+			                DISTINCTCOUNT ( FactSales[OrderID] ),
+			                FactSales[OrderStatus] = "Completed"
+			            ) > 1
+			        )
+			    )
+		formatString: #,##0
+		lineageTag: e192ed7f-bc29-45d5-bf72-1da9257ec2d9
+
+	/// Repeat Customers / Customer Count within the current filter context.
+	measure 'Repeat Customer Rate' = DIVIDE ( [Repeat Customers], [Customer Count] )
+		formatString: 0.0%
+		lineageTag: b99855ef-0b29-494a-a031-26b0a6ab7ec2
+
+	/// Month-to-date revenue for the latest month in the current filter context.
+	measure 'Revenue MTD' = TOTALMTD ( [Total Revenue], DimCalendar[Date] )
+		formatString: $ #,##0
+		lineageTag: 13876c5d-1a30-4b2c-b6cf-4854fee39047
+
+	/// Revenue for the current date selection shifted one month back.
+	measure 'Revenue Last Month' =
+			CALCULATE (
+			    [Total Revenue],
+			    DATEADD ( DimCalendar[Date], -1, MONTH )
+			)
+		formatString: $ #,##0
+		lineageTag: 7d3a4b84-cb5a-46c0-8582-7cf953d890e7
+
+	/// Month-over-month revenue growth. Blank when prior-month revenue is missing or zero.
+	measure 'MoM Growth %' =
+			VAR CurrentRevenue = [Total Revenue]
+			VAR PriorRevenue = [Revenue Last Month]
+			RETURN
+			    DIVIDE ( CurrentRevenue - PriorRevenue, PriorRevenue )
+		formatString: 0.00%
+		lineageTag: 439b6fc7-ee01-4f11-8b30-4fa04f2deac0
+
+	/// Same-period-last-year revenue.
+	measure 'Revenue YoY (SPLY)' =
+			CALCULATE (
+			    [Total Revenue],
+			    SAMEPERIODLASTYEAR ( DimCalendar[Date] )
+			)
+		formatString: $ #,##0
+		lineageTag: a4e5d31b-675b-493a-ac7d-30cd8ac86a56
+
+	/// Year-over-year revenue growth. Blank when prior-year revenue is missing or zero.
+	measure 'Revenue YoY Growth %' = DIVIDE ( [Total Revenue] - [Revenue YoY (SPLY)], [Revenue YoY (SPLY)] )
+		formatString: 0.00%
+		lineageTag: 16a30c40-4247-4237-b0fb-f2ff3ff69bb1
+
+	/// Year-to-date revenue for the latest year in the current filter context.
+	measure 'Revenue YTD' = TOTALYTD ( [Total Revenue], DimCalendar[Date] )
+		formatString: $ #,##0
+		lineageTag: ccb3c164-824d-4a4e-970e-4630505b4a45
+
+	/// Average DeliveryDays (ShipDate - OrderDate) for Completed orders.
+	measure 'Average Delivery Days' =
+			CALCULATE (
+			    AVERAGE ( FactSales[DeliveryDays] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: 0.00
+		lineageTag: d634abbe-d428-4921-9b56-3e4017949b93
+
+	/// Average promised delivery days (EstimatedDays) for Completed orders.
+	measure 'Average Estimated Days' =
+			CALCULATE (
+			    AVERAGE ( FactSales[EstimatedDays] ),
+			    FactSales[OrderStatus] = "Completed"
+			)
+		formatString: 0.00
+		lineageTag: 79a711da-364e-4c60-ac2d-80a4e9a91c5a
+
+	/// Completed orders delivered after the promised EstimatedDays (DeliveryDays > EstimatedDays).
+	measure 'Delayed Orders Count' =
+			COUNTROWS (
+			    FILTER (
+			        FactSales,
+			        FactSales[OrderStatus] = "Completed"
+			            && FactSales[DeliveryDays] > FactSales[EstimatedDays]
+			    )
+			)
+		formatString: #,##0
+		lineageTag: dc1d798f-f082-4478-9016-7610174bec11
+
+	/// Completed orders with DeliveryDays <= EstimatedDays / Completed Orders.
+	measure 'On-Time Delivery %' = DIVIDE ( [Completed Orders] - [Delayed Orders Count], [Completed Orders] )
+		formatString: 0.00%
+		lineageTag: d861d532-13d8-4a38-9161-08d6766e64ac
+
+	/// All distinct orders regardless of status. Diagnostics only - not used as a performance denominator.
+	measure 'All Orders' = DISTINCTCOUNT ( FactSales[OrderID] )
+		formatString: #,##0
+		lineageTag: 5fff0cf3-ccfe-48b5-8c97-3e7f2ed1745e
+
+	/// Distinct orders with OrderStatus = Cancelled.
+	measure 'Cancelled Orders' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactSales[OrderID] ),
+			    FactSales[OrderStatus] = "Cancelled"
+			)
+		formatString: #,##0
+		lineageTag: 49a2dc30-4de4-4a39-a099-4de604bbf14a
+
+	/// Distinct orders with OrderStatus = Returned.
+	measure 'Returned Orders' =
+			CALCULATE (
+			    DISTINCTCOUNT ( FactSales[OrderID] ),
+			    FactSales[OrderStatus] = "Returned"
+			)
+		formatString: #,##0
+		lineageTag: 20abca4a-538a-4164-84fa-c142e93d56d7
+
+	/// Completed Orders / All Orders across all statuses.
+	measure 'Completion Rate %' = DIVIDE ( [Completed Orders], [All Orders] )
+		formatString: 0.0%
+		lineageTag: d1d0a109-e7a1-4a1a-beab-58bb3e021256
+
+	/// Order identifier. One row per order in this sample.
+	column OrderID
+		dataType: string
+		lineageTag: 138fe8b2-46f8-4d05-b1f0-04a0c8f90336
+		summarizeBy: none
+		sourceColumn: OrderID
+
+	/// Order date. Relationship key to DimCalendar[Date].
+	column OrderDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 56a5a5f4-d34a-4223-92d7-7c0f24501bba
+		summarizeBy: none
+		sourceColumn: OrderDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ShipDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 9600a60d-25af-48a6-86e1-ca21e4957a0e
+		summarizeBy: none
+		sourceColumn: ShipDate
+
+		variation Variation
+			isDefault
+			relationship: 90f8b025-f519-4c17-b3d0-d3dcca73c270
+			defaultHierarchy: LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c.'Date Hierarchy'
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Foreign key to DimCustomer[CustomerID].
+	column CustomerID
+		dataType: string
+		isHidden
+		lineageTag: 073bc721-73ce-4b6e-a965-86518c8d1a05
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	/// Foreign key to DimProduct[ProductName].
+	column ProductName
+		dataType: string
+		isHidden
+		lineageTag: ef5eef87-7bd1-42cb-9d6b-a0508e53269b
+		summarizeBy: none
+		sourceColumn: ProductName
+
+	/// Foreign key to DimRegion[RegionID].
+	column RegionID
+		dataType: string
+		isHidden
+		lineageTag: b1715160-7529-4327-ba22-bb7a56a7464a
+		summarizeBy: none
+		sourceColumn: RegionID
+
+	/// Foreign key to DimShipMode[ShipModeID].
+	column ShipModeID
+		dataType: string
+		isHidden
+		lineageTag: faf93801-4ffb-45fe-8266-156e073e5283
+		summarizeBy: none
+		sourceColumn: ShipModeID
+
+	column Quantity
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b12af5f8-f26e-4777-97c0-d0a475d5bd74
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: decimal
+		isHidden
+		formatString: $ #,##0.00
+		lineageTag: 31e1ced1-3820-4116-9dd7-6cb83bb1a799
+		summarizeBy: sum
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+
+	column Discount
+		dataType: double
+		isHidden
+		formatString: 0.00%
+		lineageTag: 964757cc-c7b4-4236-9a8c-cc63ee6f7c8a
+		summarizeBy: sum
+		sourceColumn: Discount
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Net order value: ROUND(Quantity x UnitPrice x (1 - Discount), 2). Used through measures only.
+	column Sales
+		dataType: decimal
+		isHidden
+		formatString: $ #,##0.00
+		lineageTag: c6b90d8c-4e6b-4c69-a672-4599b67e3bdc
+		summarizeBy: sum
+		sourceColumn: Sales
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Order profit. Used through measures only.
+	column Profit
+		dataType: decimal
+		isHidden
+		formatString: $ #,##0.00
+		lineageTag: a4a23227-abbd-4982-9ed0-55ef85e5bd72
+		summarizeBy: sum
+		sourceColumn: Profit
+
+		annotation SummarizationSetBy = Automatic
+
+	/// ShipDate - OrderDate in days.
+	column DeliveryDays
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a4ecc26b-b18b-4e94-b6bb-5468d1177e26
+		summarizeBy: sum
+		sourceColumn: DeliveryDays
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Promised delivery days.
+	column EstimatedDays
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 198247b7-6a37-4d26-ba89-852486e7092a
+		summarizeBy: sum
+		sourceColumn: EstimatedDays
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Completed (4,256), Cancelled (497) or Returned (247). Performance measures use Completed only.
+	column OrderStatus
+		dataType: string
+		lineageTag: 0d479098-c105-403a-8328-881dd251242d
+		summarizeBy: none
+		sourceColumn: OrderStatus
+
+	partition FactSales = m
+		mode: import
+		source =
+				let
+				    Source =
+				        let
+				            Source = Csv.Document(
+				                File.Contents(DataFolder & "\superstore_sales.csv"),
+				                [Delimiter = ",", Columns = 21, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				            ),
+				            #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				            #"Changed Type" = Table.TransformColumnTypes(
+				                #"Promoted Headers",
+				                {
+				                    {"OrderID", type text}, {"CustomerID", type text}, {"Region", type text},
+				                    {"State", type text}, {"City", type text}, {"Category", type text},
+				                    {"SubCategory", type text}, {"ProductID", type text}, {"ProductName", type text},
+				                    {"ShipMode", type text}, {"ShipModeID", type text}, {"OrderDate", type date},
+				                    {"ShipDate", type date}, {"DeliveryDays", Int64.Type}, {"EstimatedDays", Int64.Type},
+				                    {"Quantity", Int64.Type}, {"UnitPrice", Currency.Type}, {"Discount", type number},
+				                    {"Sales", Currency.Type}, {"Profit", Currency.Type}, {"OrderStatus", type text}
+				                }
+				            )
+				        in
+				            #"Changed Type",
+				    #"Region ID Map" = [Central = "R01", East = "R02", South = "R03", West = "R04"],
+				    #"Added RegionID" = Table.AddColumn(
+				        Source,
+				        "RegionID",
+				        each Record.FieldOrDefault(#"Region ID Map", [Region], null),
+				        type text
+				    ),
+				    #"Removed Unused Columns" = Table.RemoveColumns(
+				        #"Added RegionID",
+				        {"State", "City", "Category", "SubCategory", "ProductID", "ShipMode", "Region"}
+				    ),
+				    #"Reordered Columns" = Table.ReorderColumns(
+				        #"Removed Unused Columns",
+				        {"OrderID", "OrderDate", "ShipDate", "CustomerID", "ProductName", "RegionID",
+				         "ShipModeID", "Quantity", "UnitPrice", "Discount", "Sales", "Profit",
+				         "DeliveryDays", "EstimatedDays", "OrderStatus"}
+				    )
+				in
+				    #"Reordered Columns"
+

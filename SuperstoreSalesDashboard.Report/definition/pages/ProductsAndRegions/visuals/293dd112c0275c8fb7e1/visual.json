@@ -1,0 +1,151 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.2.0/schema.json",
+  "name": "293dd112c0275c8fb7e1",
+  "position": {
+    "x": 24,
+    "y": 618,
+    "z": 14,
+    "height": 78,
+    "width": 1232
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "• ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  },
+                  {
+                    "value": "539 products, 11 subcategories, 3 categories. ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "fontWeight": "bold",
+                      "color": "#1F2A44"
+                    }
+                  },
+                  {
+                    "value": "ProductName is the product key (raw ProductID is not unique and is excluded). Phones Product 29 has no Completed orders, so it is absent from the product charts.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  },
+                  {
+                    "value": "Every product with Completed orders is profitable. ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "fontWeight": "bold",
+                      "color": "#1F2A44"
+                    }
+                  },
+                  {
+                    "value": "The lowest-profit product (Bookcases Product 9) earns about $161, so the bottom-10 chart shows small positive profit, not losses.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "• ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  },
+                  {
+                    "value": "Full period, Completed orders only. ",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "fontWeight": "bold",
+                      "color": "#1F2A44"
+                    }
+                  },
+                  {
+                    "value": "Top-10 and bottom-10 flags are computed in Power Query; slicers on page 1 are not synced to this page.",
+                    "textStyle": {
+                      "fontSize": "8.5pt",
+                      "color": "#3F4A5A"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

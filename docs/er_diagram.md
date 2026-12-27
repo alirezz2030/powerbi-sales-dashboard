@@ -1,59 +1,120 @@
-# Entity Relationship Diagram (Text-Based)
+# Entity Relationship Diagram — Superstore Sales Dashboard
 
-```text
-┌─────────────────┐      ┌─────────────────────────────────────┐
-│   DimCalendar   │      │              FactSales              │
-│  (Date Table)   │      │                                     │
-│─────────────────│      │─────────────────────────────────────│
-│ Date       PK───┼─────<│ OrderDate          (FK → DimCalendar)│
-│ Year            │      │ OrderID          PK                 │
-│ Month           │      │ CustomerID      (FK → DimCustomer)   │
-│ MonthName       │      │ ProductID        (FK → DimProduct)   │
-│ Quarter         │      │ RegionID         (FK → DimRegion)    │
-│ Week            │      │ ShipModeID       (FK → DimShipMode)  │
-│ IsWeekend       │      │ Sales                (measure source)│
-│ FiscalPeriod    │      │ Profit                 (measure source)│
-│                 │      │ Quantity                           │
-│                 │      │ Discount                           │
-│                 │      │ ShipDate                           │
-│                 │      │ DeliveryDays                       │
-│                 │      │ EstimatedDays                      │
-└─────────────────┘      └─────────────────────────────────────┘
-       ▲                                                    ▲
-       │                                                    │
-       │ 1:N                                                │ 1:N
-       │                                                    │
-┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
-│  DimCustomer    │      │   DimProduct    │      │   DimRegion     │
-│─────────────────│      │─────────────────│      │─────────────────│
-│ CustomerID PK───┴─────<│ ProductID PK────┴─────<│ RegionID PK─────┴──│
-│ CustomerName         │ ProductName       │      │ RegionName      │
-│ Segment              │ Category          │      │ State           │
-│ Region               │ SubCategory       │      │ City            │
-└─────────────────┘      └─────────────────┘      └─────────────────┘
-                                                                   ▲
-                                                                   │ 1:N
-                                                                   │
-                                                          ┌─────────────────┐
-                                                          │   DimShipMode   │
-                                                          │─────────────────│
-                                                          │ ShipModeID PK───┴────<│
-                                                          │ ShipModeName        │
-                                                          └─────────────────────┘
+The diagram below reflects the actual TMDL model in `SuperstoreSalesDashboard.SemanticModel`. There are five user-defined relationships plus one hidden helper relationship that Power BI Desktop added through auto date/time (shown at the bottom of the diagram for completeness).
+
+## Mermaid ER diagram
+
+```mermaid
+erDiagram
+    DimCalendar ||--o{ FactSales : "OrderDate = Date"
+    DimCustomer ||--o{ FactSales : "CustomerID"
+    DimProduct ||--o{ FactSales : "ProductName"
+    DimRegion ||--o{ FactSales : "RegionID"
+    DimShipMode ||--o{ FactSales : "ShipModeID"
+    LocalDateTable ||--o{ FactSales : "ShipDate (hidden auto helper)"
+
+    FactSales {
+        string OrderID PK "grain key (1 row per order)"
+        date OrderDate FK
+        date ShipDate "FK to hidden LocalDateTable"
+        string CustomerID FK "hidden"
+        string ProductName FK "hidden"
+        string RegionID FK "hidden"
+        string ShipModeID FK "hidden"
+        int Quantity "hidden"
+        decimal UnitPrice "hidden"
+        double Discount "hidden"
+        decimal Sales "hidden"
+        decimal Profit "hidden"
+        int DeliveryDays "hidden"
+        int EstimatedDays "hidden"
+        string OrderStatus
+    }
+
+    DimCalendar {
+        date Date PK
+        int Year
+        string Quarter
+        int QuarterNumber "hidden sort helper"
+        string MonthName
+        string MonthShort
+        int MonthNumber "hidden sort helper"
+        string YearMonth
+        int MonthKey "hidden sort helper"
+        string YearQuarter
+        int YearQuarterKey "hidden sort helper"
+        int WeekNumber
+        int DayOfWeek "hidden"
+        bool IsWeekend "hidden"
+    }
+
+    DimCustomer {
+        string CustomerID PK
+    }
+
+    DimProduct {
+        string ProductName PK
+        string Category
+        string SubCategory
+        string Top10RevenueFlag "hidden; real name: Top 10 Revenue Flag"
+        string Bottom10ProfitFlag "hidden; real name: Bottom 10 Profit Flag"
+    }
+
+    DimRegion {
+        string RegionID PK "hidden"
+        string RegionName
+    }
+
+    DimShipMode {
+        string ShipModeID PK "hidden"
+        string ShipModeName
+    }
+
+    LocalDateTable {
+        date Date PK "hidden auto date/time helper"
+    }
 ```
 
-## Relationship Summary
+> **Note:** `LocalDateTable` in the diagram is the hidden table `LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c` auto-generated by Power BI Desktop for `FactSales[ShipDate]`. A second hidden, disconnected table (`DateTableTemplate_1bc1b33c-6979-40c7-929e-0389d03871f8`) exists in the model but is omitted from the diagram because it has no relationship. Neither helper table is used by any measure or report visual; all time intelligence runs on `DimCalendar`, which is marked as the date table (`dataCategory: Time`).
 
-| From (One) | To (Many) | Join Column | Cardinality | Cross-Filter |
-|------------|-----------|-------------|-------------|--------------|
-| DimCalendar | FactSales | Date → OrderDate | 1:Many | Single |
-| DimCustomer | FactSales | CustomerID → CustomerID | 1:Many | Single |
-| DimProduct | FactSales | ProductID → ProductID | 1:Many | Single |
-| DimRegion | FactSales | RegionID → RegionID | 1:Many | Single |
-| DimShipMode | FactSales | ShipModeID → ShipModeID | 1:Many | Single |
+## Text view
 
-## Why This Design Works for Power BI
-- **Single-direction filtering:** Slicers on dimensions correctly filter the fact table without ambiguous bidirectional relationships.
-- **VertiPaq optimized:** Star schema compresses well in Power BI's in-memory engine.
-- **Easy to extend:** Add new dimensions (e.g., DimEmployee, DimPromotion) without breaking existing measures.
-- **Time intelligence ready:** DimCalendar marked as Date table enables DAX time functions out of the box.
+```text
+DimCalendar[Date]          1 ─────< *  FactSales[OrderDate]
+DimCustomer[CustomerID]    1 ─────< *  FactSales[CustomerID]
+DimProduct[ProductName]    1 ─────< *  FactSales[ProductName]
+DimRegion[RegionID]        1 ─────< *  FactSales[RegionID]
+DimShipMode[ShipModeID]    1 ─────< *  FactSales[ShipModeID]
+
+LocalDateTable[Date]       1 ─────< *  FactSales[ShipDate]     (hidden, auto date/time helper)
+```
+
+## Relationship summary
+
+| From (one side) | To (many side) | Join column | Cardinality | Cross-filter | Active | Origin |
+|---|---|---|---|---|---|---|
+| `DimCalendar[Date]` | `FactSales[OrderDate]` | Date = OrderDate | One-to-many (1:*) | Single | Yes | User-defined |
+| `DimCustomer[CustomerID]` | `FactSales[CustomerID]` | CustomerID | One-to-many (1:*) | Single | Yes | User-defined |
+| `DimProduct[ProductName]` | `FactSales[ProductName]` | ProductName | One-to-many (1:*) | Single | Yes | User-defined |
+| `DimRegion[RegionID]` | `FactSales[RegionID]` | RegionID | One-to-many (1:*) | Single | Yes | User-defined |
+| `DimShipMode[ShipModeID]` | `FactSales[ShipModeID]` | ShipModeID | One-to-many (1:*) | Single | Yes | User-defined |
+| `LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c[Date]` | `FactSales[ShipDate]` | Date = ShipDate | One-to-many (1:*) | Single | Yes | Auto date/time (hidden helper) |
+
+All relationships are active, single-direction (dimension filters the fact table) and one-to-many. There are no many-to-many relationships, no bidirectional cross-filters and no inactive user-defined relationships.
+
+## Key and column notes
+
+- **Fact grain:** one row per order. `FactSales[OrderID]` is unique across all 5,000 rows (Completed 4,256, Cancelled 497, Returned 247).
+- **`DimProduct` key:** `ProductName`, not `ProductID`. The raw `ProductID` column has only 149 distinct values for 539 product names, with every ID mapping to multiple names (up to 45), so it was dropped. `ProductName` maps consistently to one `Category` and one `SubCategory`.
+- **`DimRegion` key:** synthetic `RegionID` assigned in alphabetical order — R01 Central, R02 East, R03 South, R04 West. `FactSales` applies the same fixed mapping when loading.
+- **`DimShipMode` key:** `ShipModeID` from the CSV — SM01 Standard Class, SM02 Second Class, SM03 Same Day, SM04 First Class.
+- **`DimCustomer`:** only `CustomerID` is available. The CSV contains no `CustomerName` or `Segment`; `State` and `City` are inconsistent with region (8 states and 8 cities each span multiple regions), so they are not modeled.
+- **`DimCalendar`:** 731 dates from 2023-01-01 to 2024-12-31; hidden sort-helper columns (e.g., `MonthNumber`, `MonthKey`, `YearQuarterKey`) are present in the table but hidden from report view.
+- **Not in the model:** `Segment`, `CustomerName`, `State`, `City`, `FiscalPeriod`, and `ProductID` (raw IDs are dropped from both the fact and dimension tables).
+
+## Why this design works for Power BI
+
+- **Unambiguous filter paths:** every dimension filters the fact table through exactly one active, single-direction relationship, so slicers and cross-highlighting behave predictably.
+- **Time intelligence:** `DimCalendar` is marked as the date table and covers the full order-date range, so `TOTALYTD`, `TOTALMTD`, `DATEADD` and `SAMEPERIODLASTYEAR` work on `DimCalendar[Date]` without relying on the hidden auto date/time table.
+- **Compact dimensions:** `DimCustomer` (199 rows), `DimProduct` (539), `DimRegion` (4) and `DimShipMode` (4) are small, distinct-key tables; `FactSales` holds all 5,000 orders at one row per order.
+- **One measure home:** all 26 DAX measures live on `FactSales`, so report visuals can pull consistent Completed-only metrics from any dimension.

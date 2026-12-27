@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.2.0/schema.json",
+  "name": "5928db73d2be5f8cb13a",
+  "position": {
+    "x": 24,
+    "y": 39,
+    "z": 2,
+    "height": 32,
+    "width": 1232
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Synthetic Superstore-style sample  ·  Completed orders only  ·  Jan 2023 – Dec 2024  ·  USD",
+                    "textStyle": {
+                      "fontSize": "9pt",
+                      "color": "#C7D2E5"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

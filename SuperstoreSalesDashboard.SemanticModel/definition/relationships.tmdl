@@ -1,0 +1,25 @@
+relationship 9a15075b-5480-5d86-9c6e-5109962b7c91
+	fromColumn: FactSales.OrderDate
+	toColumn: DimCalendar.Date
+
+relationship e7cb8d01-9dff-5b4a-a685-e8758372f40b
+	fromColumn: FactSales.CustomerID
+	toColumn: DimCustomer.CustomerID
+
+relationship e0f97691-0822-5aa1-ad76-0a957c566eff
+	fromColumn: FactSales.ProductName
+	toColumn: DimProduct.ProductName
+
+relationship 183e93ee-dc76-515a-9cd4-ad4d10aa7887
+	fromColumn: FactSales.RegionID
+	toColumn: DimRegion.RegionID
+
+relationship 8d59ac6b-f291-5f8e-910e-3eb299043ed4
+	fromColumn: FactSales.ShipModeID
+	toColumn: DimShipMode.ShipModeID
+
+relationship 90f8b025-f519-4c17-b3d0-d3dcca73c270
+	joinOnDateBehavior: datePartOnly
+	fromColumn: FactSales.ShipDate
+	toColumn: LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c.Date
+
