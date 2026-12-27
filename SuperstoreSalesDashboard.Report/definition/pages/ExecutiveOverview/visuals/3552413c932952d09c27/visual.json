@@ -159,6 +159,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "Ship mode",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   }
 }

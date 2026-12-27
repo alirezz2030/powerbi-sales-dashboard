@@ -53,10 +53,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Delayed Orders Count"
+                  "Property": "Late Shipments Count"
                 }
               },
-              "queryRef": "FactSales.Delayed Orders Count"
+              "queryRef": "FactSales.Late Shipments Count"
             },
             {
               "field": {
@@ -66,10 +66,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "On-Time Delivery %"
+                  "Property": "On-Time Shipment %"
                 }
               },
-              "queryRef": "FactSales.On-Time Delivery %"
+              "queryRef": "FactSales.On-Time Shipment %"
             },
             {
               "field": {
@@ -79,10 +79,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Delivery Days"
+                  "Property": "Average Days to Ship"
                 }
               },
-              "queryRef": "FactSales.Average Delivery Days"
+              "queryRef": "FactSales.Average Days to Ship"
             },
             {
               "field": {
@@ -92,10 +92,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Estimated Days"
+                  "Property": "Average Promised Days"
                 }
               },
-              "queryRef": "FactSales.Average Estimated Days"
+              "queryRef": "FactSales.Average Promised Days"
             }
           ]
         }
@@ -188,7 +188,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Ship mode delivery detail'"
+                  "Value": "'Ship mode shipment detail'"
                 }
               }
             },

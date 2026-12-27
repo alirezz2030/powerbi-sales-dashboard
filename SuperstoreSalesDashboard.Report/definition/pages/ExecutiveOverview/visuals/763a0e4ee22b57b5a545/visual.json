@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.2.0/schema.json",
   "name": "763a0e4ee22b57b5a545",
   "position": {
-    "x": 816,
+    "x": 894,
     "y": 232,
     "z": 22,
     "height": 250,
-    "width": 440
+    "width": 362
   },
   "visual": {
     "visualType": "donutChart",

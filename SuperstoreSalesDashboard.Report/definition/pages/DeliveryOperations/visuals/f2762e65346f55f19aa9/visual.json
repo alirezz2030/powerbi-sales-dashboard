@@ -6,7 +6,7 @@
     "y": 39,
     "z": 2,
     "height": 32,
-    "width": 1232
+    "width": 620
   },
   "visual": {
     "visualType": "textbox",
@@ -18,7 +18,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Completed orders only  ·  Late = DeliveryDays > EstimatedDays  ·  Jan 2023 – Dec 2024",
+                    "value": "Completed orders only  ·  Late = Days to Ship > EstimatedDays  ·  Jan 2023 – Dec 2024",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#C7D2E5"

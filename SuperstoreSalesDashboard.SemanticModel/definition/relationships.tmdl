@@ -18,8 +18,3 @@ relationship 8d59ac6b-f291-5f8e-910e-3eb299043ed4
 	fromColumn: FactSales.ShipModeID
 	toColumn: DimShipMode.ShipModeID
 
-relationship 90f8b025-f519-4c17-b3d0-d3dcca73c270
-	joinOnDateBehavior: datePartOnly
-	fromColumn: FactSales.ShipDate
-	toColumn: LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c.Date
-

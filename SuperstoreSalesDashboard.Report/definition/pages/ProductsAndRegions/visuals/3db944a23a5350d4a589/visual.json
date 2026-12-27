@@ -5,7 +5,7 @@
     "x": 650,
     "y": 76,
     "z": 11,
-    "height": 258,
+    "height": 248,
     "width": 606
   },
   "visual": {
@@ -40,10 +40,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Total Profit"
+                  "Property": "Bottom 10 Products by Profit"
                 }
               },
-              "queryRef": "FactSales.Total Profit"
+              "queryRef": "FactSales.Bottom 10 Products by Profit"
             }
           ]
         }
@@ -58,7 +58,7 @@
                     "Entity": "FactSales"
                   }
                 },
-                "Property": "Total Profit"
+                "Property": "Bottom 10 Products by Profit"
               }
             },
             "direction": "Ascending"
@@ -234,63 +234,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "beef849bef6f5bdfa6dd",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "DimProduct"
-              }
-            },
-            "Property": "Bottom 10 Profit Flag"
-          }
-        },
-        "type": "Categorical",
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "bp",
-              "Entity": "DimProduct",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "bp"
-                          }
-                        },
-                        "Property": "Bottom 10 Profit Flag"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Yes'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "howCreated": "User"
-      }
-    ]
   }
 }

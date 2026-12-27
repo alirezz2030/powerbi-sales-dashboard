@@ -6,7 +6,7 @@
     "y": 490,
     "z": 23,
     "height": 200,
-    "width": 560
+    "width": 440
   },
   "visual": {
     "visualType": "clusteredBarChart",

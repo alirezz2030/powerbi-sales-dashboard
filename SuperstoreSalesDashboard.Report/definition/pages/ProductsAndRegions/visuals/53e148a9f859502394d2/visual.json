@@ -3,9 +3,9 @@
   "name": "53e148a9f859502394d2",
   "position": {
     "x": 650,
-    "y": 342,
+    "y": 330,
     "z": 13,
-    "height": 270,
+    "height": 258,
     "width": 606
   },
   "visual": {
@@ -92,10 +92,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "On-Time Delivery %"
+                  "Property": "On-Time Shipment %"
                 }
               },
-              "queryRef": "FactSales.On-Time Delivery %"
+              "queryRef": "FactSales.On-Time Shipment %"
             }
           ]
         }

@@ -9,7 +9,7 @@ model Model
 
 annotation PBI_QueryOrder = ["DataFolder","FactSales","DimCalendar","DimCustomer","DimProduct","DimRegion","DimShipMode"]
 
-annotation __PBI_TimeIntelligenceEnabled = 1
+annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
@@ -19,6 +19,4 @@ ref table DimCustomer
 ref table DimProduct
 ref table DimRegion
 ref table DimShipMode
-ref table DateTableTemplate_1bc1b33c-6979-40c7-929e-0389d03871f8
-ref table LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c
 

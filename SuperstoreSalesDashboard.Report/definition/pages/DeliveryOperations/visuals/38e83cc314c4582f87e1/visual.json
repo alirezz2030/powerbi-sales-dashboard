@@ -22,10 +22,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "On-Time Delivery %"
+                  "Property": "On-Time Shipment %"
                 }
               },
-              "queryRef": "FactSales.On-Time Delivery %"
+              "queryRef": "FactSales.On-Time Shipment %"
             }
           ]
         }
@@ -91,7 +91,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'On-Time Delivery'"
+                  "Value": "'On-Time Shipment'"
                 }
               }
             },

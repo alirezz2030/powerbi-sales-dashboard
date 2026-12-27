@@ -29,7 +29,7 @@ The semantic model is a classic star schema built from `data/superstore_sales.cs
 | `Region` | `DimRegion[RegionName]` through `RegionID` | Raw text is mapped to `R01`–`R04` in `FactSales` and not kept in the fact table |
 | `State`, `City` | **Dropped** | Random per row: 8 states and 8 cities each appear in more than one region; 198 of 199 customers appear in all four regions (the 199th, `CUST-0135`, appears in three) |
 | `ShipMode` / `ShipModeID` | `DimShipMode[ShipModeName]` / `[ShipModeID]` | `ShipModeID` also becomes a hidden FK in `FactSales`; raw text `ShipMode` is dropped |
-| `DeliveryDays`, `EstimatedDays` | `FactSales` | Integer days; `DeliveryDays = ShipDate − OrderDate` for every Completed order |
+| `DeliveryDays` (renamed to `Days to Ship`), `EstimatedDays` | `FactSales` | Integer days; `Days to Ship = ShipDate − OrderDate` for every Completed order |
 | `Quantity` | `FactSales[Quantity]` | Integer units |
 | `UnitPrice` | `FactSales[UnitPrice]` | Currency; `Quantity × UnitPrice` = gross before discount |
 | `Discount` | `FactSales[Discount]` | Decimal fraction 0–1 (0.20 = 20%) |
@@ -56,7 +56,7 @@ There is no `Segment`, `CustomerName`, `FiscalPeriod` or `RegionID` column in th
 | `Discount` | double | Yes | Discount fraction, format `0.00%` |
 | `Sales` | decimal | Yes | Net sales amount, format `$ #,##0.00` |
 | `Profit` | decimal | Yes | Profit amount, format `$ #,##0.00` |
-| `DeliveryDays` | int64 | Yes | Actual days from order to delivery |
+| `Days to Ship` | int64 | Yes | Days from order to shipment (`ShipDate − OrderDate`), renamed from raw `DeliveryDays` |
 | `EstimatedDays` | int64 | Yes | Promised delivery days |
 | `OrderStatus` | string | No | Completed, Cancelled or Returned |
 
@@ -197,10 +197,10 @@ All 26 measures are defined on `FactSales`; the full DAX text is mirrored in [`d
 | `Revenue YoY (SPLY)` | Time intelligence | `$ #,##0` | No | `CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(DimCalendar[Date]))` |
 | `Revenue YoY Growth %` | Time intelligence | `0.00%` | No | `(Current − SPLY) ÷ SPLY`; blank if prior is missing |
 | `Revenue YTD` | Time intelligence | `$ #,##0` | No | `TOTALYTD([Total Revenue], DimCalendar[Date])` |
-| `Average Delivery Days` | Delivery — Completed | `0.00` | Yes | `CALCULATE(AVERAGE(DeliveryDays), OrderStatus = "Completed")` = 5.56 |
-| `Average Estimated Days` | Delivery — Completed | `0.00` | Yes | `CALCULATE(AVERAGE(EstimatedDays), OrderStatus = "Completed")` = 4.51 |
-| `Delayed Orders Count` | Delivery — Completed | `#,##0` | Yes | Completed orders with `DeliveryDays > EstimatedDays` = 2,411 |
-| `On-Time Delivery %` | Delivery — Completed | `0.00%` | Yes | `([Completed Orders] − [Delayed Orders Count]) ÷ [Completed Orders]` = 43.35% |
+| `Average Days to Ship` | Shipping — Completed | `0.00` | Yes | `CALCULATE(AVERAGE([Days to Ship]), OrderStatus = "Completed")` = 5.56 |
+| `Average Estimated Days` | Shipping — Completed | `0.00` | Yes | `CALCULATE(AVERAGE(EstimatedDays), OrderStatus = "Completed")` = 4.51 |
+| `Late Shipments Count` | Shipping — Completed | `#,##0` | Yes | Completed orders with `[Days to Ship] > EstimatedDays` = 2,411 |
+| `On-Time Shipment %` | Shipping — Completed | `0.00%` | Yes | `([Completed Orders] − [Late Shipments Count]) ÷ [Completed Orders]` = 43.35% |
 | `All Orders` | Status diagnostics | `#,##0` | No | `DISTINCTCOUNT(OrderID)` across all statuses = 5,000 |
 | `Cancelled Orders` | Status diagnostics | `#,##0` | Yes | Distinct OrderIDs with status Cancelled = 497 |
 | `Returned Orders` | Status diagnostics | `#,##0` | Yes | Distinct OrderIDs with status Returned = 247 |

@@ -40,10 +40,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "On-Time Delivery %"
+                  "Property": "On-Time Shipment %"
                 }
               },
-              "queryRef": "FactSales.On-Time Delivery %"
+              "queryRef": "FactSales.On-Time Shipment %"
             }
           ]
         }
@@ -58,7 +58,7 @@
                     "Entity": "FactSales"
                   }
                 },
-                "Property": "On-Time Delivery %"
+                "Property": "On-Time Shipment %"
               }
             },
             "direction": "Descending"
@@ -174,7 +174,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'On-time delivery % by ship mode'"
+                  "Value": "'On-time shipment % by ship mode'"
                 }
               }
             },

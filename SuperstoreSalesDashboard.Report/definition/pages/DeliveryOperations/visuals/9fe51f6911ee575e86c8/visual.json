@@ -22,10 +22,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Delayed Orders Count"
+                  "Property": "Late Shipments Count"
                 }
               },
-              "queryRef": "FactSales.Delayed Orders Count"
+              "queryRef": "FactSales.Late Shipments Count"
             }
           ]
         }
@@ -91,7 +91,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Delayed Orders'"
+                  "Value": "'Late Shipments'"
                 }
               }
             },

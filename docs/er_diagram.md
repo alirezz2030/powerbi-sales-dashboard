@@ -26,7 +26,7 @@ erDiagram
         double Discount "hidden"
         decimal Sales "hidden"
         decimal Profit "hidden"
-        int DeliveryDays "hidden"
+        int Days to Ship "hidden"
         int EstimatedDays "hidden"
         string OrderStatus
     }

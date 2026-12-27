@@ -1,4 +1,4 @@
-expression DataFolder = "C:\PowerBI\powerbi-sales-dashboard\data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+expression DataFolder = "https://raw.githubusercontent.com/alirezz2030/powerbi-sales-dashboard/main/data" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 872245d1-b1bc-45c5-97ed-2231bf1542e0
 
 	annotation PBI_ResultType = Text

@@ -22,10 +22,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Delivery Days"
+                  "Property": "Average Days to Ship"
                 }
               },
-              "queryRef": "FactSales.Average Delivery Days"
+              "queryRef": "FactSales.Average Days to Ship"
             }
           ]
         }
@@ -91,7 +91,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Avg Delivery Days'"
+                  "Value": "'Avg Days to Ship'"
                 }
               }
             },

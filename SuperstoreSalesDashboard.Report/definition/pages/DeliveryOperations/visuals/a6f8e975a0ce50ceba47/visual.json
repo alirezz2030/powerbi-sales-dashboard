@@ -22,10 +22,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Estimated Days"
+                  "Property": "Average Promised Days"
                 }
               },
-              "queryRef": "FactSales.Average Estimated Days"
+              "queryRef": "FactSales.Average Promised Days"
             }
           ]
         }

@@ -1,7 +1,7 @@
 // ============================================================================
 // Superstore Sales Dashboard - DAX measure reference
 //
-// This file mirrors the measures stored in the semantic model
+// This file mirrors the 31 measures stored in the semantic model
 // (SuperstoreSalesDashboard.SemanticModel). It is documentation, not a
 // script that Power BI imports directly - edit measures in Tabular Model
 // Definition Language (TMDL) / Power BI Desktop.
@@ -11,6 +11,13 @@
 //     orders stay in FactSales for status diagnostics.
 //   * FactSales has one row per order (5,000 rows, 5,000 OrderIDs).
 //   * All time intelligence uses the DimCalendar date table.
+//   * FactSales[Days to Ship] = ShipDate - OrderDate (renamed from the raw
+//     "DeliveryDays" column). The dataset has NO delivery date. "Late" and
+//     "On-Time Shipment %" compare days to ship against the promised
+//     EstimatedDays; they do not measure delivery.
+//   * Top 10 / Bottom 10 are slicer-responsive RANKX measures, not Power Query
+//     flags. The display measures return blank outside the top/bottom 10 so
+//     bar charts drop every other product.
 // ============================================================================
 
 
@@ -146,41 +153,107 @@ Revenue YoY Growth % = DIVIDE ( [Total Revenue] - [Revenue YoY (SPLY)], [Revenue
 // Format string: $ #,##0
 Revenue YTD = TOTALYTD ( [Total Revenue], DimCalendar[Date] )
 
+/// Year-over-year revenue growth for the latest year in the current filter context.
+/// Wrapper keeps a card with Year = All from comparing 24 months against 12: it evaluates
+/// [Revenue YoY Growth %] for the latest year present (2024 vs 2023 = +5.89%). Blank when
+/// the prior year is outside DimCalendar (e.g. Year = 2023 has no 2022 data).
+// Format string: 0.00%
+YoY Revenue Growth (Latest Year) =
+    VAR LatestYear = MAX ( DimCalendar[Year] )
+    RETURN
+        CALCULATE ( [Revenue YoY Growth %], DimCalendar[Year] = LatestYear )
+
 
 // ----------------------------------------------------------------------------
-// Delivery (Completed orders only)
+// Shipping (Completed orders only) - days to ship, NOT delivery
 // ----------------------------------------------------------------------------
 
-/// Average DeliveryDays (ShipDate - OrderDate) for Completed orders.
+/// Average Days to Ship (ShipDate - OrderDate) for Completed orders.
+/// This is time from order to shipment, not delivery time: the data has no delivery date.
 // Format string: 0.00
-Average Delivery Days =
+Average Days to Ship =
     CALCULATE (
-        AVERAGE ( FactSales[DeliveryDays] ),
+        AVERAGE ( FactSales[Days to Ship] ),
         FactSales[OrderStatus] = "Completed"
     )
 
-/// Average promised delivery days (EstimatedDays) for Completed orders.
+/// Average promised days (EstimatedDays) for Completed orders.
 // Format string: 0.00
-Average Estimated Days =
+Average Promised Days =
     CALCULATE (
         AVERAGE ( FactSales[EstimatedDays] ),
         FactSales[OrderStatus] = "Completed"
     )
 
-/// Completed orders delivered after the promised EstimatedDays (DeliveryDays > EstimatedDays).
+/// Completed orders whose Days to Ship exceed the promised EstimatedDays.
+/// "Late" is measured against the promised window, not against an actual delivery date.
 // Format string: #,##0
-Delayed Orders Count =
+Late Shipments Count =
     COUNTROWS (
         FILTER (
             FactSales,
             FactSales[OrderStatus] = "Completed"
-                && FactSales[DeliveryDays] > FactSales[EstimatedDays]
+                && FactSales[Days to Ship] > FactSales[EstimatedDays]
         )
     )
 
-/// Completed orders with DeliveryDays <= EstimatedDays / Completed Orders.
+/// Completed orders shipped within the promised window (Days to Ship <= EstimatedDays) / Completed Orders.
+/// No delivery date exists in the data; this is a ship-within-promise rate, not a delivery rate.
 // Format string: 0.00%
-On-Time Delivery % = DIVIDE ( [Completed Orders] - [Delayed Orders Count], [Completed Orders] )
+On-Time Shipment % = DIVIDE ( [Completed Orders] - [Late Shipments Count], [Completed Orders] )
+
+
+// ----------------------------------------------------------------------------
+// Slicer-responsive product ranking (replaces the old Power Query flags)
+// ----------------------------------------------------------------------------
+
+/// Rank of each product by Completed-order revenue in the current filter context (1 = highest).
+/// Products with no Completed revenue in context are excluded from the ranking. Dense ranking:
+/// a tie at the cutoff can show more than 10 products.
+// Format string: 0
+Product Revenue Rank =
+    VAR ProductsInContext =
+        ADDCOLUMNS (
+            FILTER (
+                ALLSELECTED ( DimProduct[ProductName] ),
+                NOT ISBLANK ( [Total Revenue] )
+            ),
+            "@Revenue", [Total Revenue]
+        )
+    RETURN
+        IF (
+            NOT ISBLANK ( [Total Revenue] ),
+            RANKX ( ProductsInContext, [@Revenue], , DESC, Dense )
+        )
+
+/// Completed-order revenue for the top 10 products in the current filter context; blank otherwise.
+/// Used as the bar chart's value measure so the chart drops every blank product and recalculates with slicers.
+// Format string: $ #,##0
+Top 10 Products by Revenue = IF ( [Product Revenue Rank] <= 10, [Total Revenue] )
+
+/// Rank of each product by Completed-order profit ascending (1 = lowest) in the current filter context.
+/// Only products with Completed orders in context are ranked. Dense ranking: a tie at the cutoff can
+/// show more than 10 products.
+// Format string: 0
+Product Profit Rank =
+    VAR ProductsInContext =
+        ADDCOLUMNS (
+            FILTER (
+                ALLSELECTED ( DimProduct[ProductName] ),
+                NOT ISBLANK ( [Total Profit] )
+            ),
+            "@Profit", [Total Profit]
+        )
+    RETURN
+        IF (
+            NOT ISBLANK ( [Total Profit] ),
+            RANKX ( ProductsInContext, [@Profit], , ASC, Dense )
+        )
+
+/// Completed-order profit for the 10 lowest-profit products in the current filter context; blank otherwise.
+/// Used as the bar chart's value measure so the chart drops every blank product and recalculates with slicers.
+// Format string: $ #,##0
+Bottom 10 Products by Profit = IF ( [Product Profit Rank] <= 10, [Total Profit] )
 
 
 // ----------------------------------------------------------------------------

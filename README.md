@@ -11,8 +11,8 @@ A three-page Power BI report built in **Power BI Desktop** on a **synthetic Supe
 | **Tool** | Power BI Desktop 2.161.732.0 (Windows); Power BI Project format (PBIP) with TMDL + PBIR |
 | **Data** | `data/superstore_sales.csv` — 5,000 rows, 21 columns, one row per order, 0 missing cells, 0 duplicate OrderIDs |
 | **Base rule** | **Performance measures count Completed orders only: 4,256 of 5,000.** Cancelled (497) and Returned (247) orders stay in the model for status diagnostics only |
-| **Model** | 1 fact + 5 dimensions, 5 user-defined single-direction relationships, 26 DAX measures (13 on report pages, 13 pre-built but not placed) |
-| **Report** | 3 pages, 1280×720 each: Executive Overview · Products & Regions · Delivery & Operations |
+| **Model** | 1 fact + 5 dimensions, 5 user-defined single-direction relationships, 31 DAX measures (16 on report pages, 15 pre-built but not placed) |
+| **Report** | 3 pages, 1280×720 each: Executive Overview · Products & Regions · Shipping & Operations |
 | **Screenshots** | Real captures from `SuperstoreSalesDashboard.pbix` opened in Power BI Desktop — no mockups |
 
 ---
@@ -29,11 +29,13 @@ Read this before quoting any number from the report.
   - `ProductID`, `Region`, `ShipMode`, `Category` and `SubCategory` are dropped from `FactSales`; the dimensions carry those attributes.
 - **All 5,000 rows are profitable.** The smallest order profit is $2.00 ($3.17 among Completed orders), so the "Bottom 10 products by profit" chart shows the ten *smallest positive* product profits, not losses.
 - **Every customer repeats.** All 199 customers have Completed orders, with 9–34 orders each (mean 21.4). `Repeat Customers` = 199 and `Repeat Customer Rate` = 100.0%; both measures exist in the model but are deliberately not on a report page because they add no insight for this sample.
-- **Delivery timing looks synthetic.** 56.65% of Completed orders arrive after `EstimatedDays`, and the on-time rate varies only from 42.82% to 43.96% across all four ship modes (less than 1.2 percentage points apart). The report describes these numbers without claiming a real operational cause.
+- **Shipment timing looks synthetic.** 56.65% of Completed orders ship after `EstimatedDays`, and the on-time-shipment rate varies only from 42.82% to 43.96% across all four ship modes (less than 1.2 percentage points apart). The report describes these numbers without claiming a real operational cause.
 - **`Phones Product 29`** has no Completed order (its only order, `ORD-101555`, is Cancelled), so it is in the 539-product dimension but absent from Completed-only product charts and flags.
-- **Page 1 slicers filter page 1 only** (Year, Category, Region, Ship mode); they are not synced to pages 2–3. Top-10 / bottom-10 product flags are computed in Power Query over the full period and are therefore static.
+- **Page 1 slicers** (Year, Category, Region, Ship mode) are synced to pages 2–3 via sync groups. Top-10 / bottom-10 product lists use slicer-responsive `RANKX` measures, so they recalculate when slicers change.
 - **`DimRegion` keys are synthetic:** `Central = R01`, `East = R02`, `South = R03`, `West = R04`. `DimRegion` generates IDs in alphabetical order and `FactSales` applies the same fixed mapping. This works for the current four-region dataset and would need updating if regions changed.
-- **Cancelled and Returned orders are treated as not delivered** and are excluded from both revenue KPIs and delivery KPIs. Status diagnostics use all 5,000 orders.
+- **Cancelled and Returned orders are treated as not shipped** and are excluded from both revenue KPIs and shipment KPIs. Status diagnostics use all 5,000 orders.
+- **Profit analysis is not discriminating here.** Every status carries roughly a 33% margin (row-level margins run 24.9%–40%), so Total Profit, Profit Margin % and product-level profit rankings mostly reorder the same profitable orders rather than reveal a real cost structure. Treat profit figures as descriptive, not diagnostic.
+- **Synthetic oddities are present in the sample.** A `Same Day` ship mode order can still take 8 days to ship (ORD-100000), and some rows pair `Ohio` with `Atlanta` — artifacts of the simulated geography, not real operations. These are flagged on the Delivery & Operations page.
 
 ---
 
@@ -50,12 +52,12 @@ Read this before quoting any number from the report.
 | Completed Order Share | 85.1% | 4,256 ÷ 5,000 = 85.12%, shown with one decimal |
 | Cancelled Orders | 497 | 9.94% of all 5,000 orders |
 | Returned Orders | 247 | 4.94% of all 5,000 orders |
-| Delayed Orders | 2,411 | 56.65% of Completed orders (`DeliveryDays > EstimatedDays`) |
-| On-Time Delivery | 43.35% | 1,845 of 4,256 Completed orders arrived on or before `EstimatedDays` |
-| Avg Delivery Days | 5.56 | Mean `DeliveryDays`, Completed orders |
+| Late Shipments | 2,411 | 56.65% of Completed orders (`[Days to Ship] > EstimatedDays`) |
+| On-Time Shipment | 43.35% | 1,845 of 4,256 Completed orders shipped on or before `EstimatedDays` |
+| Avg Days to Ship | 5.56 | Mean `Days to Ship`, Completed orders |
 | Avg Promised Days | 4.51 | Mean `EstimatedDays`, Completed orders |
-| Completed revenue, 2023 → 2024 | — | $1,209,933.34 → $1,281,153.95 (+5.89%); direct CSV calculation, not a report visual |
-| Completed profit, 2023 → 2024 | — | $401,420.46 → $426,005.34 (+6.12%); direct CSV calculation, not a report visual |
+| Completed revenue, 2023 → 2024 | — | $1,209,933.34 → $1,281,153.95 (+5.89%); shown on page 1 via the YoY revenue card and revenue-by-year bar |
+| Completed profit, 2023 → 2024 | — | $401,420.46 → $426,005.34 (+6.12%); shown on page 1 via the YoY revenue card |
 
 Additional model measures (not placed on the three pages): Total Quantity 10,717; Gross Sales Before Discount $2,772,769.07; Total Discount Value $281,681.78; Average Discount % 10.16% (sales-weighted); status and time-intelligence measures as listed under [DAX measures](#-dax-measures).
 
@@ -67,7 +69,7 @@ Category and region splits of Completed revenue:
 | Furniture | $824,177.40 | $274,165.29 | 33.27% | 1,412 |
 | Office Supplies | $813,832.26 | $271,814.55 | 33.40% | 1,374 |
 
-| Region | Revenue | Profit | Margin | Completed orders | On-Time Delivery |
+| Region | Revenue | Profit | Margin | Completed orders | On-Time Shipment |
 |---|---|---|---|---|---|
 | South | $634,681.18 | $211,879.91 | 33.38% | 1,043 | 41.61% |
 | Central | $631,394.58 | $210,885.38 | 33.40% | 1,072 | 42.07% |
@@ -99,17 +101,17 @@ All three pages share a navy header band (`#1F2A44`) on a light grey page backgr
 - **Top 10 products by revenue:** bar chart filtered by `DimProduct[Top 10 Revenue Flag] = "Yes"`. Leader: Tables Product 16 at $16,575.59; tenth: Envelopes Product 45 at $9,852.45. (Labels display whole dollars.)
 - **Bottom 10 products by profit (all positive):** bar chart filtered by `DimProduct[Bottom 10 Profit Flag] = "Yes"`, sorted ascending. Lowest: Bookcases Product 9 at $160.56; tenth: Copiers Product 37 at $320.19. Rank 11 is $321.57, so there is no tie at the boundary.
 - **Subcategory performance:** pivot of all 11 subcategories by Total Revenue, Total Profit, Profit Margin %, Completed Orders. Highest margin: Binders 33.71%; lowest: Phones 32.15%.
-- **Regional performance:** pivot of the 4 regions by Total Revenue, Total Profit, Profit Margin %, Completed Orders and On-Time Delivery %.
+- **Regional performance:** pivot of the 4 regions by Total Revenue, Total Profit, Profit Margin %, Completed Orders and On-Time Shipment %.
 - **Note:** explains the product key, the 538 products with Completed orders, the positive-profit caveat, full-period flags and that page 1 slicers are not synced.
 
-### Page 3 — Delivery & Operations
+### Page 3 — Shipping & Operations
 
-![Delivery & Operations](screenshots/03_delivery_and_operations.png)
+![Shipping & Operations](screenshots/03_delivery_and_operations.png)
 
-- **KPI cards:** Delayed Orders 2,411; On-Time Delivery 43.35%; Avg Delivery Days 5.56; Avg Promised Days 4.51.
-- **Avg delivery days vs promised:** monthly line chart of `Average Delivery Days` and `Average Estimated Days` by `YearMonth`.
-- **On-time delivery % by ship mode:** Second Class 43.96%, Standard Class 43.47%, Same Day 43.13%, First Class 42.82%.
-- **Ship mode delivery detail:** pivot with Completed Orders, Delayed Orders Count, On-Time Delivery %, Average Delivery Days and Average Estimated Days per ship mode, with totals.
+- **KPI cards:** Delayed Orders 2,411; On-Time Shipment 43.35%; Avg Days to Ship 5.56; Avg Promised Days 4.51.
+- **Avg days to ship vs promised:** monthly line chart of `Average Days to Ship` and `Average Estimated Days` by `YearMonth`.
+- **On-time shipment % by ship mode:** Second Class 43.96%, Standard Class 43.47%, Same Day 43.13%, First Class 42.82%.
+- **Ship mode shipment detail:** pivot with Completed Orders, Delayed Orders Count, On-Time Shipment %, Average Days to Ship and Average Estimated Days per ship mode, with totals.
 - **Status cards and note:** Cancelled Orders 497 and Returned Orders 247, with a note on why they are excluded and the synthetic-delivery caveat.
 
 ---
@@ -120,7 +122,7 @@ Classic star schema: one fact table, five dimensions, single-direction relations
 
 | Table | Rows | Key / grain | Modeled columns | Notes |
 |---|---|---|---|---|
-| `FactSales` | 5,000 | One row per order (`OrderID` unique) | OrderID, OrderDate, ShipDate, CustomerID, ProductName, RegionID, ShipModeID, Quantity, UnitPrice, Discount, Sales, Profit, DeliveryDays, EstimatedDays, OrderStatus | FK columns and numeric measures' source columns are hidden; OrderID, OrderDate, ShipDate and OrderStatus are visible |
+| `FactSales` | 5,000 | One row per order (`OrderID` unique) | OrderID, OrderDate, ShipDate, CustomerID, ProductName, RegionID, ShipModeID, Quantity, UnitPrice, Discount, Sales, Profit, Days to Ship, EstimatedDays, OrderStatus | FK columns and numeric measures' source columns are hidden; OrderID, OrderDate, ShipDate and OrderStatus are visible |
 | `DimCalendar` | 731 | `Date` (2023-01-01 to 2024-12-31) | Date, Year, Quarter, QuarterNumber (hidden), MonthName, MonthShort, MonthNumber (hidden), YearMonth, MonthKey (hidden), YearQuarter, YearQuarterKey (hidden), WeekNumber, DayOfWeek (hidden), IsWeekend (hidden) | Marked as date table (`dataCategory: Time`); sort-by columns for Quarter, MonthName, MonthShort, YearMonth and YearQuarter |
 | `DimCustomer` | 199 | `CustomerID` | CustomerID | Only customer attribute available in the raw CSV |
 | `DimProduct` | 539 | `ProductName` | ProductName, Category, SubCategory, Top 10 Revenue Flag (hidden), Bottom 10 Profit Flag (hidden) | Flags computed in Power Query over Completed orders, full period |
@@ -149,9 +151,9 @@ All 26 measures live on `FactSales` in TMDL. [`dax/measures.dax`](dax/measures.d
 
 - Every performance measure applies `FactSales[OrderStatus] = "Completed"` inside the measure, so it returns the Completed-order value in any filter context.
 - Status diagnostics (`All Orders`, `Cancelled Orders`, `Returned Orders`, `Completion Rate %`) intentionally count all statuses. `Completion Rate % = Completed Orders ÷ All Orders`.
-- `Delayed Orders Count` counts Completed orders with `DeliveryDays > EstimatedDays`; `On-Time Delivery % = (Completed Orders − Delayed Orders Count) ÷ Completed Orders`.
+- `Late Shipments Count` counts Completed orders with `[Days to Ship] > EstimatedDays`; `On-Time Shipment % = (Completed Orders − Late Shipments Count) ÷ Completed Orders`.
 - `DIVIDE` is used without a fallback where a blank result is the honest answer (no revenue or no prior period → blank).
-- Top-10 and bottom-10 product lists are **not** `TOPN` measures; they are Power Query flags applied as visual-level filters (`= "Yes"`), so they always reflect the full period and are not affected by slicers.
+- Top-10 and bottom-10 product lists use slicer-responsive `RANKX` measures (`Product Revenue Rank`, `Product Profit Rank`) applied as the bar charts' value measures, so they recalculate when slicers change.
 - Time intelligence uses the marked date table `DimCalendar[Date]`.
 
 **Measures placed on the report (13)**
@@ -167,12 +169,15 @@ All 26 measures live on `FactSales` in TMDL. [`dax/measures.dax`](dax/measures.d
 | `Cancelled Orders` | Pages 1, 3 | Distinct OrderIDs with status Cancelled |
 | `Returned Orders` | Pages 1, 3 | Distinct OrderIDs with status Returned |
 | `Completion Rate %` | Page 1 | `DIVIDE([Completed Orders], [All Orders])` |
-| `Delayed Orders Count` | Page 3 | Completed orders with `DeliveryDays > EstimatedDays` |
-| `On-Time Delivery %` | Pages 2–3 | On-time Completed orders ÷ Completed orders |
-| `Average Delivery Days` | Page 3 | Mean `DeliveryDays`, Completed orders |
+| `Late Shipments Count` | Page 3 | Completed orders with `[Days to Ship] > EstimatedDays` |
+| `On-Time Shipment %` | Pages 2–3 | On-time Completed orders ÷ Completed orders |
+| `Average Days to Ship` | Page 3 | Mean `Days to Ship`, Completed orders |
 | `Average Estimated Days` | Page 3 | Mean `EstimatedDays`, Completed orders |
+| `Top 10 Products by Revenue` | Page 2 | Revenue of the top 10 products by rank in the current slicer context |
+| `Bottom 10 Products by Profit` | Page 2 | Profit of the bottom 10 products by rank in the current slicer context |
+| `YoY Revenue Growth (Latest Year)` | Page 1 | Year-over-year growth for the latest year present (2024 vs 2023) |
 
-**Measures in the model but not placed on a report page (13)**
+**Measures in the model but not placed on a report page (15)**
 
 | Measure | Group | Definition summary |
 |---|---|---|
@@ -188,9 +193,11 @@ All 26 measures live on `FactSales` in TMDL. [`dax/measures.dax`](dax/measures.d
 | `Revenue YoY (SPLY)` | Time | `CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(DimCalendar[Date]))` |
 | `Revenue YoY Growth %` | Time | `(Current − SPLY) ÷ SPLY`, blank when prior is missing |
 | `Revenue YTD` | Time | `TOTALYTD([Total Revenue], DimCalendar[Date])` |
+| `Product Revenue Rank` | Ranking | Rank of each product by revenue in the current filter context (helper for Top 10) |
+| `Product Profit Rank` | Ranking | Rank of each product by profit in the current filter context (helper for Bottom 10) |
 | `All Orders` | Status | Distinct OrderIDs across all statuses |
 
-Format strings: currency measures `$ #,##0` (AOV `$ #,##0.00`), counts `#,##0`, margins/rates `0.00%` except `Repeat Customer Rate` and `Completion Rate %` at `0.0%`, delivery days `0.00`.
+Format strings: currency measures `$ #,##0` (AOV `$ #,##0.00`), counts `#,##0`, margins/rates `0.00%` except `Repeat Customer Rate` and `Completion Rate %` at `0.0%`, days to ship `0.00`.
 
 ---
 
@@ -200,6 +207,7 @@ Format strings: currency measures `$ #,##0` (AOV `$ #,##0.00`), counts `#,##0`, 
 powerbi-sales-dashboard/
 ├── SuperstoreSalesDashboard.pbip            # Power BI Project entry point
 ├── SuperstoreSalesDashboard.pbix            # Real Desktop file with cached data (~400 KB)
+├── SuperstoreSalesDashboard_report.pdf      # PDF export of all 3 report pages (viewable without Power BI Desktop)
 ├── SuperstoreSalesDashboard.Report/         # PBIR report definition: 3 pages, 42 visuals
 ├── SuperstoreSalesDashboard.SemanticModel/  # TMDL semantic model: 6 user tables, 26 measures
 ├── .gitignore                               # Ignores Power BI Desktop's local .pbi/ cache
@@ -236,7 +244,7 @@ There is no `requirements.txt` and no Python dependency: the CSV is read directl
 
 ### Quick look (no refresh needed)
 
-Open `SuperstoreSalesDashboard.pbix`. It is a real Power BI Desktop file with cached data, so all three pages render immediately with the numbers shown above.
+Open `SuperstoreSalesDashboard.pbix`. It is a real Power BI Desktop file with cached data, so all three pages render immediately with the numbers shown above. Without Power BI Desktop, view `SuperstoreSalesDashboard_report.pdf`, which exports all three report pages.
 
 ### Edit the report or model (PBIP)
 
@@ -262,13 +270,13 @@ Every CSV-reading query (FactSales, DimCustomer, DimProduct, DimRegion, DimShipM
 
 - 5,000 rows, 21 columns, **0 missing cells**, **0 duplicate OrderIDs**.
 - Status mix: Completed 4,256 · Cancelled 497 · Returned 247. All 5,000 rows are loaded into `FactSales`; no rows are filtered out.
-- OrderDate range 2023-01-01 to 2024-12-31; ShipDate range 2023-01-03 to 2025-01-09. For every Completed order, `DeliveryDays = ShipDate − OrderDate`.
+- OrderDate range 2023-01-01 to 2024-12-31; ShipDate range 2023-01-03 to 2025-01-09. For every Completed order, `Days to Ship = ShipDate − OrderDate`.
 - Completed totals: Sales $2,491,087.29; Profit $827,425.80; Quantity 10,717; Quantity × UnitPrice (gross) $2,772,769.07; gross − sales (discount value) $281,681.78 = 10.16% of gross.
 - Products: 539 distinct `ProductName` values (538 with Completed orders), 149 distinct `ProductID` values (all non-unique, up to 45 names per ID), 3 categories, 11 subcategories; `ProductName` → (`Category`, `SubCategory`) is consistent for every row.
 - Customers: 199 distinct IDs; 198 appear in all four regions and the remaining one (`CUST-0135`, 13 orders) appears in three (Central, East, West), so region is not a stable customer attribute. No customer names or segments exist in the file.
 - Geography: 8 states and 8 cities each appear in more than one region — this is why `State`/`City` are excluded from the model.
 - Profit: minimum row profit $2.00 (all rows) and $3.17 (Completed orders); no zero or negative profit rows exist.
-- Delivery: 2,411 late of 4,256 Completed orders (56.65%); average `DeliveryDays` 5.56 vs average `EstimatedDays` 4.51.
+- Shipment: 2,411 late of 4,256 Completed orders (56.65%); average `Days to Ship` 5.56 vs average `EstimatedDays` 4.51.
 - Month count: 24 months, 2023-01 through 2024-12.
 
 ---

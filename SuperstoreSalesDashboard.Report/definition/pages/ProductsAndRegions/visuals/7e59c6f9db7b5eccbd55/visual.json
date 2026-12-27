@@ -6,7 +6,7 @@
     "y": 39,
     "z": 2,
     "height": 32,
-    "width": 1232
+    "width": 620
   },
   "visual": {
     "visualType": "textbox",
@@ -18,7 +18,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Full period  ·  Completed orders only  ·  Product key = ProductName (539 products; 538 with Completed orders)  ·  Jan 2023 – Dec 2024",
+                    "value": "Completed orders only  ·  Dynamic Top/Bottom 10 via RANKX  ·  Slicers synced across all pages  ·  Jan 2023 – Dec 2024",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#C7D2E5"

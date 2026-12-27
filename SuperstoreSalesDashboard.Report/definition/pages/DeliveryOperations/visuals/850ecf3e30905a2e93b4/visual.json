@@ -40,10 +40,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Delivery Days"
+                  "Property": "Average Days to Ship"
                 }
               },
-              "queryRef": "FactSales.Average Delivery Days"
+              "queryRef": "FactSales.Average Days to Ship"
             },
             {
               "field": {
@@ -53,10 +53,10 @@
                       "Entity": "FactSales"
                     }
                   },
-                  "Property": "Average Estimated Days"
+                  "Property": "Average Promised Days"
                 }
               },
-              "queryRef": "FactSales.Average Estimated Days"
+              "queryRef": "FactSales.Average Promised Days"
             }
           ]
         }
@@ -201,7 +201,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Avg delivery days vs promised'"
+                  "Value": "'Avg days to ship vs promised'"
                 }
               }
             },
