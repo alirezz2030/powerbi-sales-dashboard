@@ -213,17 +213,14 @@ On-Time Shipment % = DIVIDE ( [Completed Orders] - [Late Shipments Count], [Comp
 // Format string: 0
 Product Revenue Rank =
     VAR ProductsInContext =
-        ADDCOLUMNS (
-            FILTER (
-                ALLSELECTED ( DimProduct[ProductName] ),
-                NOT ISBLANK ( [Total Revenue] )
-            ),
-            "@Revenue", [Total Revenue]
+        FILTER (
+            ALLSELECTED ( DimProduct[ProductName] ),
+            NOT ISBLANK ( CALCULATE ( [Total Revenue] ) )
         )
     RETURN
         IF (
             NOT ISBLANK ( [Total Revenue] ),
-            RANKX ( ProductsInContext, [@Revenue], , DESC, Dense )
+            RANKX ( ProductsInContext, [Total Revenue], , DESC, DENSE )
         )
 
 /// Completed-order revenue for the top 10 products in the current filter context; blank otherwise.
@@ -237,17 +234,14 @@ Top 10 Products by Revenue = IF ( [Product Revenue Rank] <= 10, [Total Revenue] 
 // Format string: 0
 Product Profit Rank =
     VAR ProductsInContext =
-        ADDCOLUMNS (
-            FILTER (
-                ALLSELECTED ( DimProduct[ProductName] ),
-                NOT ISBLANK ( [Total Profit] )
-            ),
-            "@Profit", [Total Profit]
+        FILTER (
+            ALLSELECTED ( DimProduct[ProductName] ),
+            NOT ISBLANK ( CALCULATE ( [Total Profit] ) )
         )
     RETURN
         IF (
             NOT ISBLANK ( [Total Profit] ),
-            RANKX ( ProductsInContext, [@Profit], , ASC, Dense )
+            RANKX ( ProductsInContext, [Total Profit], , ASC, DENSE )
         )
 
 /// Completed-order profit for the 10 lowest-profit products in the current filter context; blank otherwise.

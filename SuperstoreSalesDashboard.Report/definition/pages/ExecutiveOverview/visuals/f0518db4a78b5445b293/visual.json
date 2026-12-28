@@ -5,7 +5,7 @@
     "x": 474,
     "y": 584,
     "z": 27,
-    "height": 104,
+    "height": 112,
     "width": 782
   },
   "visual": {
@@ -20,7 +20,7 @@
                   {
                     "value": "Base rule: ",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44",
                       "fontWeight": "bold"
                     }
@@ -28,7 +28,7 @@
                   {
                     "value": "performance measures use Completed orders only.",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44"
                     }
                   }
@@ -39,7 +39,7 @@
                   {
                     "value": "Completed 4,256 (85.1%)  ·  Cancelled 497 (9.9%)  ·  Returned 247 (4.9%).",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }
@@ -50,7 +50,7 @@
                   {
                     "value": "Cancelled and Returned orders stay in the model for status diagnostics, but their sales and profit are excluded from revenue, profit, margin, AOV, product, region and shipping KPIs.",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }
@@ -61,7 +61,7 @@
                   {
                     "value": "Profit is not diagnostic here: ",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44",
                       "fontWeight": "bold"
                     }
@@ -69,7 +69,7 @@
                   {
                     "value": "every status sits near a 33% margin (row margins 24.9%–40.0%), so profit largely restates revenue.",
                     "textStyle": {
-                      "fontSize": "9pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }

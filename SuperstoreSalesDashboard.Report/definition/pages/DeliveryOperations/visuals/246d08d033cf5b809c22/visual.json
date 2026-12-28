@@ -5,7 +5,7 @@
     "x": 796,
     "y": 524,
     "z": 19,
-    "height": 166,
+    "height": 174,
     "width": 460
   },
   "visual": {
@@ -20,7 +20,7 @@
                   {
                     "value": "Completed orders only (4,256). ",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44",
                       "fontWeight": "bold"
                     }
@@ -28,7 +28,7 @@
                   {
                     "value": "Cancelled (497) and Returned (247) orders are excluded from shipping metrics.",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }
@@ -39,7 +39,7 @@
                   {
                     "value": "2,411 completed orders (56.65%) ",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44",
                       "fontWeight": "bold"
                     }
@@ -47,7 +47,7 @@
                   {
                     "value": "had Days to Ship greater than the promised EstimatedDays; 43.35% shipped within the promised window. Average days to ship was 5.56 vs 4.51 days promised.",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }
@@ -58,7 +58,7 @@
                   {
                     "value": "No delivery date exists in this synthetic sample, ",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#1F2A44",
                       "fontWeight": "bold"
                     }
@@ -66,7 +66,7 @@
                   {
                     "value": "so “on-time” means Days to Ship ≤ EstimatedDays, not actual delivery. Oddities: a Same Day order can take 8 days to ship (ORD-100000), and Ohio is paired with Atlanta. Ship-mode on-time rates cluster at 42.82%–43.96%.",
                     "textStyle": {
-                      "fontSize": "8.5pt",
+                      "fontSize": "8pt",
                       "color": "#3F4A5A"
                     }
                   }

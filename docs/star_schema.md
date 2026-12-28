@@ -12,7 +12,7 @@ The semantic model is a classic star schema built from `data/superstore_sales.cs
 | Fact grain | One row per `OrderID` (5,000 rows, 5,000 unique OrderIDs) |
 | Row filtering | **None** — all 5,000 orders are loaded, including Cancelled and Returned |
 | Base rule | Performance measures count **Completed orders only (4,256)**; status diagnostics use all 5,000 orders |
-| Measures | 26 on `FactSales` (13 placed on report pages, 13 pre-built but not placed) |
+| Measures | 31 on `FactSales` (16 placed on report pages, 15 pre-built but not placed) |
 | Storage mode | Import (all six tables are Power Query `m` partitions) |
 
 ## Source columns: kept, transformed or dropped
@@ -21,7 +21,7 @@ The semantic model is a classic star schema built from `data/superstore_sales.cs
 |---|---|---|
 | `OrderID` | `FactSales[OrderID]` | Unique order key (grain); visible |
 | `OrderDate` | `FactSales[OrderDate]` | FK to `DimCalendar[Date]`; 2023-01-01 to 2024-12-31 |
-| `ShipDate` | `FactSales[ShipDate]` | Actual ship date; used by the auto date/time helper only (see Relationships) |
+| `ShipDate` | `FactSales[ShipDate]` | Ship date; `Days to Ship = ShipDate − OrderDate` |
 | `CustomerID` | `DimCustomer[CustomerID]` (key) and `FactSales[CustomerID]` (hidden FK) | 199 distinct IDs |
 | `ProductName` | `DimProduct[ProductName]` (key) and `FactSales[ProductName]` (hidden FK) | 539 distinct names; 1:1 with Category/SubCategory; 538 have Completed orders |
 | `ProductID` | **Dropped** | 149 distinct IDs for 539 names; every ProductID maps to multiple ProductNames (up to 45). Not a valid key |
@@ -46,7 +46,7 @@ There is no `Segment`, `CustomerName`, `FiscalPeriod` or `RegionID` column in th
 |---|---|---|---|
 | `OrderID` | string | No | Unique order identifier (grain key) |
 | `OrderDate` | dateTime | No | Order date, formatted `yyyy-mm-dd`; FK → `DimCalendar[Date]` |
-| `ShipDate` | dateTime | No | Ship date, formatted `yyyy-mm-dd`; related to hidden `LocalDateTable` by Desktop auto date/time |
+| `ShipDate` | dateTime | No | Ship date, formatted `yyyy-mm-dd`; source for `Days to Ship` (no delivery date exists) |
 | `CustomerID` | string | Yes | FK → `DimCustomer[CustomerID]` |
 | `ProductName` | string | Yes | FK → `DimProduct[ProductName]` |
 | `RegionID` | string | Yes | FK → `DimRegion[RegionID]`; mapped `Central → R01`, `East → R02`, `South → R03`, `West → R04` |
@@ -57,10 +57,10 @@ There is no `Segment`, `CustomerName`, `FiscalPeriod` or `RegionID` column in th
 | `Sales` | decimal | Yes | Net sales amount, format `$ #,##0.00` |
 | `Profit` | decimal | Yes | Profit amount, format `$ #,##0.00` |
 | `Days to Ship` | int64 | Yes | Days from order to shipment (`ShipDate − OrderDate`), renamed from raw `DeliveryDays` |
-| `EstimatedDays` | int64 | Yes | Promised delivery days |
+| `EstimatedDays` | int64 | Yes | Promised days — the only shipping target in the data; compared with `Days to Ship`, not an actual delivery date |
 | `OrderStatus` | string | No | Completed, Cancelled or Returned |
 
-All 26 measures are stored on this table. `FactSales` contains **no** `State`, `City`, `ProductID`, `Region`, `ShipMode`, `Category` or `SubCategory` columns.
+All 31 measures are stored on this table. `FactSales` contains **no** `State`, `City`, `ProductID`, `Region`, `ShipMode`, `Category` or `SubCategory` columns.
 
 ### `DimCalendar` (date dimension, 731 rows, marked as date table)
 
@@ -98,19 +98,14 @@ No other customer attributes exist in the source: there is no name, segment, or 
 | `ProductName` | string | No | Key (natural key); 539 distinct names |
 | `Category` | string | No | Furniture, Office Supplies, Technology |
 | `SubCategory` | string | No | 11 values: Accessories, Art, Binders, Bookcases, Chairs, Copiers, Envelopes, Machines, Paper, Phones, Tables |
-| `Top 10 Revenue Flag` | string | Yes | `"Yes"` for the 10 products with the highest Completed-order revenue (full period), otherwise `"No"` |
-| `Bottom 10 Profit Flag` | string | Yes | `"Yes"` for the 10 products with **Completed orders** and the lowest Completed-order profit (full period), otherwise `"No"` |
 
-**How the flags are computed (Power Query, `DimProduct` partition)**
+`DimProduct` carries only the three product attributes. The old Power Query `Top 10 Revenue Flag` and `Bottom 10 Profit Flag` columns were removed; the product rankings are now **slicer-responsive DAX measures** on `FactSales`:
 
-1. `Product Attributes` = distinct (`ProductName`, `Category`, `SubCategory`) from all 5,000 rows.
-2. `Completed Rows` = rows with `OrderStatus = "Completed"` (4,256).
-3. `Product Metrics` = group by `ProductName`: `ProductRevenue = SUM(Sales)`, `ProductProfit = SUM(Profit)`, `ProductOrders = row count`.
-4. Left-join metrics onto attributes; products with no Completed orders receive zeros for revenue, profit and order count (in this file only `Phones Product 29`, whose single order is Cancelled).
-5. `Top 10 Revenue Flag`: sort all 539 products by `ProductRevenue` descending, `ProductName` ascending; index 1–10 → `"Yes"`. Rank 10 vs rank 11 revenue is $9,852.45 vs $9,735.39 (no tie at the cutoff; the only product with zero Completed revenue ranks last).
-6. `Bottom 10 Profit Flag`: sort by `HasCompleted` (`ProductOrders > 0`) descending, `ProductProfit` ascending, `ProductName` ascending; index 1–10 **and** `HasCompleted` → `"Yes"`. Rank 10 vs 11 profit is $320.19 vs $321.57 (no tie). Products without Completed orders are never flagged.
+- `Product Revenue Rank` ranks each product by Completed-order revenue (`[Total Revenue]`) in the current filter context (`ALLSELECTED(DimProduct[ProductName])` filtered to products with non-blank revenue, `RANKX(..., DESC, DENSE)`).
+- `Product Profit Rank` ranks each product by Completed-order profit (`[Total Profit]`) ascending in the current filter context. Products with no Completed orders (only `Phones Product 29`) are excluded from the ranking.
+- `Top 10 Products by Revenue` and `Bottom 10 Products by Profit` return the respective measure only when the rank is ≤ 10 and blank otherwise, so the page-2 bar charts drop every other product. They recalculate whenever the synced Year, Category, Region or Ship mode slicers change.
 
-The flags are **full-period and static**: the report applies them as visual-level filters (`= "Yes"`), so they do not recalculate when a slicer changes. The "bottom 10" list is the ten smallest *positive* product profits, because every product with Completed orders is profitable.
+With all slicers at All, the top-10 revenue leader is Tables Product 16 at $16,575.59 and tenth is Envelopes Product 45 at $9,852.45. The lowest Completed-order profit is Bookcases Product 9 at $160.56 and tenth-lowest is Copiers Product 37 at $320.19; rank 11 is $321.57, so there is no tie at the boundary. Every product with Completed orders is profitable, so the "bottom 10" chart shows the ten smallest positive profits, not losses.
 
 ### `DimRegion` (4 rows)
 
@@ -137,16 +132,8 @@ The flags are **full-period and static**: the report applies them as visual-leve
 | 3 | `DimProduct[ProductName]` | `FactSales[ProductName]` | 1:* | Single | Yes | Natural key; ProductID is invalid in this dataset |
 | 4 | `DimRegion[RegionID]` | `FactSales[RegionID]` | 1:* | Single | Yes | |
 | 5 | `DimShipMode[ShipModeID]` | `FactSales[ShipModeID]` | 1:* | Single | Yes | |
-| 6 | `LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c[Date]` | `FactSales[ShipDate]` | 1:* | Single | Yes | **Hidden auto date/time helper** added by Power BI Desktop; no measure or visual uses it |
 
-### Hidden auto date/time tables
-
-When the PBIP was opened in Power BI Desktop, Desktop's auto date/time feature added:
-
-- `LocalDateTable_6d554319-5e40-4153-920e-1dfddd619c1c` — hidden date table linked to `FactSales[ShipDate]` (relationship #6 above).
-- `DateTableTemplate_1bc1b33c-6979-40c7-929e-0389d03871f8` — hidden, disconnected template table.
-
-Both are referenced in `model.tmdl` (`ref table …`) so the TMDL stays consistent, and both are hidden in the report. None of the 26 measures use them; time intelligence (`Revenue MTD`, `Revenue Last Month`, `DATEADD`, `SAMEPERIODLASTYEAR`, `TOTALYTD`) runs on the marked `DimCalendar` date table. Auto date/time can be turned off in Power BI Desktop options if you want to remove the helper tables in a future revision.
+Auto date/time is turned off for this model (`annotation __PBI_TimeIntelligenceEnabled = 0` in `model.tmdl`), so there are no hidden `LocalDateTable_…` or `DateTableTemplate_…` tables and no relationship from `FactSales[ShipDate]`. All time intelligence (`Revenue MTD`, `Revenue Last Month`, `DATEADD`, `SAMEPERIODLASTYEAR`, `TOTALYTD`) runs on the marked `DimCalendar` date table.
 
 ## Power Query design
 
@@ -154,28 +141,28 @@ The semantic model has one text parameter and six table queries, in this order:
 
 | Query | Type | What it does |
 |---|---|---|
-| `DataFolder` | Text parameter | Folder containing `superstore_sales.csv`. Committed placeholder: `C:\PowerBI\powerbi-sales-dashboard\data` |
-| `FactSales` | Table (`m`) | Reads CSV, promotes headers, types 21 columns, adds `RegionID` from the fixed region map, removes State, City, Category, SubCategory, ProductID, ShipMode and Region, reorders columns |
+| `DataFolder` | Text parameter | Base URL for the CSV. Committed value: `https://raw.githubusercontent.com/alirezz2030/powerbi-sales-dashboard/main/data` |
+| `FactSales` | Table (`m`) | Reads CSV, promotes headers, types 21 columns, renames `DeliveryDays` to `Days to Ship`, adds `RegionID` from the fixed region map, removes State, City, Category, SubCategory, ProductID, ShipMode and Region, reorders columns |
 | `DimCalendar` | Table (`m`) | Generates dates 2023-01-01 to 2024-12-31 and calendar attributes; does not read the CSV |
 | `DimCustomer` | Table (`m`) | Reads CSV, keeps distinct `CustomerID`, sorts |
-| `DimProduct` | Table (`m`) | Reads CSV, derives distinct product attributes, joins Completed-order product metrics, computes the two flags (see above) |
+| `DimProduct` | Table (`m`) | Reads CSV, keeps distinct `ProductName`, `Category`, `SubCategory`, sorts (no ranking columns; ranking is done by DAX measures) |
 | `DimRegion` | Table (`m`) | Reads CSV, keeps distinct `Region`, sorts, generates `RegionID`, renames to `RegionName` |
 | `DimShipMode` | Table (`m`) | Reads CSV, keeps distinct `ShipModeID` + `ShipMode`, renames to `ShipModeName`, sorts |
 
-Every CSV-reading query opens the file independently with:
+Every CSV-reading query reads the file independently from GitHub with:
 
 ```m
 Csv.Document(
-    File.Contents(DataFolder & "\superstore_sales.csv"),
+    Web.Contents(DataFolder & "/superstore_sales.csv"),
     [Delimiter = ",", Columns = 21, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
 )
 ```
 
-The source/typing block is repeated in each of the five CSV queries (there is no shared staging query). Changing `DataFolder` once (Home → Transform data → Edit parameters) updates all of them. Because `File.Contents` takes an absolute path, the repository's PBIP stores a placeholder folder that must be changed to your clone's `data` path before refreshing. Partitions are `mode: import` over a flat CSV (no query folding, no gateway).
+The source/typing block is repeated in each of the five CSV queries (there is no shared staging query). Changing `DataFolder` once (Home → Transform data → Edit parameters) updates all of them. On the first refresh Power BI may prompt for web credentials: choose Anonymous for `raw.githubusercontent.com`. To use a local copy instead, replace `Web.Contents(...)` with `File.Contents(DataFolder & "\superstore_sales.csv")` and set `DataFolder` to the local folder path. Partitions are `mode: import` over a flat CSV (no query folding, no gateway).
 
 ## Measure summary
 
-All 26 measures are defined on `FactSales`; the full DAX text is mirrored in [`dax/measures.dax`](../dax/measures.dax). “On page” means the measure appears in at least one visual on the three report pages.
+All 31 measures are defined on `FactSales`; the full DAX text is mirrored in [`dax/measures.dax`](../dax/measures.dax). “On page” means the measure appears in at least one visual on the three report pages (16 of 31 do).
 
 | Measure | Group | Format | On page | Definition summary |
 |---|---|---|---|---|
@@ -197,16 +184,21 @@ All 26 measures are defined on `FactSales`; the full DAX text is mirrored in [`d
 | `Revenue YoY (SPLY)` | Time intelligence | `$ #,##0` | No | `CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(DimCalendar[Date]))` |
 | `Revenue YoY Growth %` | Time intelligence | `0.00%` | No | `(Current − SPLY) ÷ SPLY`; blank if prior is missing |
 | `Revenue YTD` | Time intelligence | `$ #,##0` | No | `TOTALYTD([Total Revenue], DimCalendar[Date])` |
+| `YoY Revenue Growth (Latest Year)` | Time intelligence | `0.00%` | Yes | `[Revenue YoY Growth %]` evaluated for the latest year in context (2024 vs 2023 = +5.89%); stays meaningful when the Year slicer is All |
 | `Average Days to Ship` | Shipping — Completed | `0.00` | Yes | `CALCULATE(AVERAGE([Days to Ship]), OrderStatus = "Completed")` = 5.56 |
-| `Average Estimated Days` | Shipping — Completed | `0.00` | Yes | `CALCULATE(AVERAGE(EstimatedDays), OrderStatus = "Completed")` = 4.51 |
+| `Average Promised Days` | Shipping — Completed | `0.00` | Yes | `CALCULATE(AVERAGE(EstimatedDays), OrderStatus = "Completed")` = 4.51 |
 | `Late Shipments Count` | Shipping — Completed | `#,##0` | Yes | Completed orders with `[Days to Ship] > EstimatedDays` = 2,411 |
 | `On-Time Shipment %` | Shipping — Completed | `0.00%` | Yes | `([Completed Orders] − [Late Shipments Count]) ÷ [Completed Orders]` = 43.35% |
+| `Product Revenue Rank` | Ranking | `0` | No | `RANKX` over products by Completed revenue in the current filter context (helper for Top 10) |
+| `Top 10 Products by Revenue` | Ranking | `$ #,##0` | Yes | `IF([Product Revenue Rank] <= 10, [Total Revenue])`; blank outside the top 10 |
+| `Product Profit Rank` | Ranking | `0` | No | `RANKX` over products by Completed profit ascending in the current filter context (helper for Bottom 10) |
+| `Bottom 10 Products by Profit` | Ranking | `$ #,##0` | Yes | `IF([Product Profit Rank] <= 10, [Total Profit])`; blank outside the bottom 10 |
 | `All Orders` | Status diagnostics | `#,##0` | No | `DISTINCTCOUNT(OrderID)` across all statuses = 5,000 |
 | `Cancelled Orders` | Status diagnostics | `#,##0` | Yes | Distinct OrderIDs with status Cancelled = 497 |
 | `Returned Orders` | Status diagnostics | `#,##0` | Yes | Distinct OrderIDs with status Returned = 247 |
 | `Completion Rate %` | Status diagnostics | `0.0%` | Yes | `DIVIDE([Completed Orders], [All Orders])` = 85.12% |
 
-The 13 measures not placed on a page are still live model measures and can be dropped into a visual or table without editing DAX.
+The 15 measures not placed on a page are still live model measures and can be dropped into a visual or table without editing DAX.
 
 ## Why this star schema works
 
@@ -215,7 +207,7 @@ The 13 measures not placed on a page are still live model measures and can be dr
 - **Natural product key:** using `ProductName` avoids many-to-many relationships caused by the non-unique `ProductID`.
 - **Marked date table:** `DimCalendar` supports `TOTALYTD`, `TOTALMTD`, `DATEADD` and `SAMEPERIODLASTYEAR`.
 - **Base-rule consistency:** every performance measure applies the Completed filter inside DAX, so the Completed-only rule holds for every visual, card and pivot without relying on page-level filters.
-- **Status awareness:** Cancelled and Returned orders remain in `FactSales` so they can be reported on accurately (497, 247, 85.1% completion) without contaminating revenue or delivery KPIs.
+- **Status awareness:** Cancelled and Returned orders remain in `FactSales` so they can be reported on accurately (497, 247, 85.1% completion) without contaminating revenue or shipping KPIs.
 
 ## Data quality rules actually applied
 
@@ -224,13 +216,14 @@ The 13 measures not placed on a page are still live model measures and can be dr
 - `State` and `City` removed because they are not consistent with `Region` (8 states and 8 cities each span multiple regions).
 - `ProductID` removed because it is not unique (149 IDs for 539 ProductNames); `ProductName` is used and is consistent with `Category`/`SubCategory` for every row.
 - `Category`, `SubCategory`, `ShipMode` and `Region` removed from `FactSales` after the corresponding dimension keys/attributes are derived.
-- Region keys generated in a fixed mapping (`R01`–`R04`); `DimProduct` flags computed only from Completed orders over the full period.
+- Region keys generated in a fixed mapping (`R01`–`R04`); top-10/bottom-10 product rankings are DAX `RANKX` measures evaluated in the current slicer context, not stored columns.
 - `DimCalendar` limited to 2023-01-01 through 2024-12-31 (731 dates), matching the fact order-date range.
 
 **Caveats and things deliberately not claimed**
 
 - No negative-profit handling or conditional formatting exists, because no zero/negative profit rows exist in the source (minimum profit: $2.00 all rows, $3.17 Completed).
+- Profit is nearly a fixed share of Sales: every status averages ~33% margin (Cancelled 33.12%, Completed 33.22%, Returned 33.76%) and row-level margins span 24.9%–40.0%. Profit figures are descriptive only; profit rankings largely restate revenue.
 - There is no Segment/CustomerName analysis and no customer-level geography because those fields do not exist or are inconsistent in the source.
-- There is no “last 12 months” relative-date filter: the report shows the full 24-month range, and page 1 slicers are not synced to pages 2–3.
-- The data's delivery timing is synthetic: 56.65% of Completed orders are late and on-time rates are 42.82%–43.96% across all ship modes.
+- There is no “last 12 months” relative-date filter: the report opens on the full 24-month range. The Year, Category, Region and Ship mode slicers are synced across all three pages via sync groups.
+- The sample has no delivery date, so only days to ship (`ShipDate − OrderDate`) and shipment against the promised `EstimatedDays` can be measured. Shipment timing is synthetic: 56.65% of Completed orders ship after `EstimatedDays` and on-time rates are 42.82%–43.96% across all ship modes. A Same Day order can take 8 days to ship (ORD-100000), and State/City are random (Ohio is paired with Atlanta).
 - Repeat customer analytics are not meaningful in this sample (all 199 customers repeat; 9–34 Completed orders each), so those two measures are left off the pages.

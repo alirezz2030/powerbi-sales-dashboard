@@ -197,17 +197,14 @@ table FactSales
 	/// can show more than 10 products.
 	measure 'Product Revenue Rank' =
 			VAR ProductsInContext =
-			    ADDCOLUMNS (
-			        FILTER (
-			            ALLSELECTED ( DimProduct[ProductName] ),
-			            NOT ISBLANK ( [Total Revenue] )
-			        ),
-			        "@Revenue", [Total Revenue]
+			    FILTER (
+			        ALLSELECTED ( DimProduct[ProductName] ),
+			        NOT ISBLANK ( CALCULATE ( [Total Revenue] ) )
 			    )
 			RETURN
 			    IF (
 			        NOT ISBLANK ( [Total Revenue] ),
-			        RANKX ( ProductsInContext, [@Revenue], , DESC, Dense )
+			        RANKX ( ProductsInContext, [Total Revenue], , DESC, DENSE )
 			    )
 		formatString: 0
 		lineageTag: 8c2e4a91-3f6b-4d0e-b7a5-1c9d8e2f4a61
@@ -223,17 +220,14 @@ table FactSales
 	/// old Power Query "Bottom 10 Profit Flag". Dense ranking: a tie at the cutoff can show more than 10.
 	measure 'Product Profit Rank' =
 			VAR ProductsInContext =
-			    ADDCOLUMNS (
-			        FILTER (
-			            ALLSELECTED ( DimProduct[ProductName] ),
-			            NOT ISBLANK ( [Total Profit] )
-			        ),
-			        "@Profit", [Total Profit]
+			    FILTER (
+			        ALLSELECTED ( DimProduct[ProductName] ),
+			        NOT ISBLANK ( CALCULATE ( [Total Profit] ) )
 			    )
 			RETURN
 			    IF (
 			        NOT ISBLANK ( [Total Profit] ),
-			        RANKX ( ProductsInContext, [@Profit], , ASC, Dense )
+			        RANKX ( ProductsInContext, [Total Profit], , ASC, DENSE )
 			    )
 		formatString: 0
 		lineageTag: ae406c13-5b8d-4f20-9da7-3e1f0a4b6c83
